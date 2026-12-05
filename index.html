@@ -35,7 +35,6 @@
       padding: 28px 20px 64px;
     }
 
-    /* Header */
     header {
       display: flex;
       justify-content: space-between;
@@ -98,12 +97,16 @@
     /* KPI Grid */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 14px;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
       margin-bottom: 24px;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 640px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
@@ -111,7 +114,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px 18px;
+      padding: 15px 16px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
 
@@ -125,7 +128,7 @@
     }
 
     .kpi-value {
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--text);
@@ -146,13 +149,13 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
       margin-bottom: 18px;
     }
 
     .search-box {
       flex: 1;
-      min-width: 220px;
+      min-width: 240px;
     }
 
     .search-box input, select {
@@ -172,14 +175,13 @@
     }
 
     .select-wrap {
-      min-width: 150px;
+      min-width: 155px;
     }
 
-    /* Apple-style Toggle */
     .toggle-group {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
     }
 
@@ -278,11 +280,12 @@
       font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
-      margin-right: 4px;
+      margin: 2px 4px 2px 0;
       white-space: nowrap;
     }
 
     .badge-p135 { background: #dbeafe; color: #1d4ed8; }
+    .badge-spm { background: #ffedd5; color: #c2410c; }
     .badge-fcc { background: #dcfce7; color: #15803d; }
     .badge-txn { background: #fef3c7; color: #b45309; }
     .badge-tier { background: #f1f5f9; color: #334155; }
@@ -339,7 +342,7 @@
       <div>
         <div class="brand-eyebrow">Searsmont Risk &bull; Aviation Specialty Desk</div>
         <h1>California Mid-Market Rotorcraft Ledger</h1>
-        <div class="subtitle">FAA Registry &times; Part 135 Certificated Operators &times; FCC Part 87 Cross-Match (Masked Public View)</div>
+        <div class="subtitle">FAA Registry &times; Part 135 &times; Restricted Mission (14 CFR 21.25) &times; FCC Part 87 Cross-Match</div>
       </div>
       <div class="header-meta">
         <div class="live-pill"><span class="live-dot"></span> LIVE SUPABASE FEED</div>
@@ -369,7 +372,12 @@
         <div class="kpi-sub">Commercial Charter / Ops</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">FCC Part 87 Verified</div>
+        <div class="kpi-label">Restricted / SPM</div>
+        <div class="kpi-value" id="kpi-spm">—</div>
+        <div class="kpi-sub">Fire / Ag / Patrol / Survey</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">FCC Part 87</div>
         <div class="kpi-value" id="kpi-fcc">—</div>
         <div class="kpi-sub">Active AC Radio Licenses</div>
       </div>
@@ -377,7 +385,7 @@
 
     <section class="controls">
       <div class="search-box">
-        <input type="text" id="search-input" placeholder="Filter by airframe model (e.g. 407, UH-60, AS350, 212, S-76)..." />
+        <input type="text" id="search-input" placeholder="Filter by airframe or mission (e.g. 407, UH-60, Fire, Ag, Survey)..." />
       </div>
 
       <div class="select-wrap">
@@ -392,11 +400,15 @@
       <div class="toggle-group">
         <label class="toggle-label">
           <span class="switch"><input type="checkbox" id="toggle-p135"><span class="slider"></span></span>
-          Part 135 Only
+          Part 135
+        </label>
+        <label class="toggle-label">
+          <span class="switch"><input type="checkbox" id="toggle-spm"><span class="slider"></span></span>
+          Restricted / SPM
         </label>
         <label class="toggle-label">
           <span class="switch"><input type="checkbox" id="toggle-twins"><span class="slider"></span></span>
-          Twin-Turbine Only
+          Twin-Turbine
         </label>
         <label class="toggle-label">
           <span class="switch"><input type="checkbox" id="toggle-fcc"><span class="slider"></span></span>
@@ -414,7 +426,7 @@
             <th class="num">Total Helis</th>
             <th class="num">Turbines</th>
             <th class="num">Twins</th>
-            <th>Verified Signals</th>
+            <th>Verified Signals &amp; Missions</th>
             <th>Airframe Models</th>
             <th>Action</th>
           </tr>
@@ -457,26 +469,28 @@
       const q = document.getElementById("search-input").value.trim().toLowerCase();
       const minHelis = parseInt(document.getElementById("min-helis").value, 10);
       const onlyP135 = document.getElementById("toggle-p135").checked;
+      const onlySpm = document.getElementById("toggle-spm").checked;
       const onlyTwins = document.getElementById("toggle-twins").checked;
       const onlyFcc = document.getElementById("toggle-fcc").checked;
 
       const filtered = allRows.filter(r => {
         if ((r.total_helis || 0) < minHelis) return false;
         if (onlyP135 && !r.is_part135) return false;
+        if (onlySpm && !r.is_restricted) return false;
         if (onlyTwins && (r.twin_count || 0) < 1) return false;
         if (onlyFcc && !r.has_active_fcc) return false;
         if (q) {
-          const hay = `${r.dossier_id || ""} ${r.models || ""} ${r.fleet_tier || ""}`.toLowerCase();
+          const hay = `${r.dossier_id || ""} ${r.models || ""} ${r.fleet_tier || ""} ${r.restricted_missions || ""}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
 
-      // Update KPIs
       document.getElementById("kpi-ops").textContent = filtered.length.toLocaleString();
       document.getElementById("kpi-turbines").textContent = filtered.reduce((s, r) => s + (r.turbine_count || 0), 0).toLocaleString();
       document.getElementById("kpi-twins").textContent = filtered.reduce((s, r) => s + (r.twin_count || 0), 0).toLocaleString();
       document.getElementById("kpi-p135").textContent = filtered.filter(r => r.is_part135).length.toLocaleString();
+      document.getElementById("kpi-spm").textContent = filtered.filter(r => r.is_restricted).length.toLocaleString();
       document.getElementById("kpi-fcc").textContent = filtered.filter(r => r.has_active_fcc).length.toLocaleString();
       document.getElementById("row-count").textContent = `Showing ${filtered.length} of ${allRows.length} CA operators`;
 
@@ -487,8 +501,15 @@
       }
 
       tbody.innerHTML = filtered.map(r => {
+        const spmBadges = r.is_restricted
+          ? (r.restricted_missions
+              ? r.restricted_missions.split(",").map(m => `<span class="badge badge-spm">${m.trim()}</span>`).join("")
+              : `<span class="badge badge-spm">Restricted</span>`)
+          : "";
+
         const signals = [
           r.is_part135 ? `<span class="badge badge-p135">Part 135</span>` : "",
+          spmBadges,
           r.has_active_fcc ? `<span class="badge badge-fcc">FCC AC</span>` : "",
           r.recent_txn ? `<span class="badge badge-txn">Recent BOS/SA</span>` : ""
         ].filter(Boolean).join("") || `<span style="color:#94a3b8;font-size:12px;">Utility / Non-135</span>`;
@@ -509,7 +530,7 @@
       }).join("");
     }
 
-    ["search-input", "min-helis", "toggle-p135", "toggle-twins", "toggle-fcc"].forEach(id => {
+    ["search-input", "min-helis", "toggle-p135", "toggle-spm", "toggle-twins", "toggle-fcc"].forEach(id => {
       document.getElementById(id).addEventListener("input", render);
       document.getElementById(id).addEventListener("change", render);
     });
