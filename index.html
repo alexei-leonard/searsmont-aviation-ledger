@@ -1,1 +1,520 @@
-index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Searsmont Risk — California Rotorcraft Intelligence Ledger</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0f172a;
+      --blue: #2563eb;
+      --emerald: #059669;
+      --amber: #d97706;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .brand-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-meta {
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ecfdf5;
+      color: var(--emerald);
+      font-weight: 600;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #a7f3d0;
+      margin-bottom: 4px;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Filter Bar */
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .search-box input, select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 13px;
+      color: var(--text);
+      background: #f8fafc;
+      outline: none;
+    }
+
+    .search-box input:focus, select:focus {
+      border-color: var(--blue);
+      background: #fff;
+    }
+
+    .select-wrap {
+      min-width: 150px;
+    }
+
+    /* Apple-style Toggle */
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 22px;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 2px;
+      bottom: 2px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+
+    input:checked + .slider { background: var(--text); }
+    input:checked + .slider:before { transform: translateX(16px); }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    thead th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+
+    tbody tr:hover { background: #f8fafc; }
+
+    .dossier-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text);
+      background: #f1f5f9;
+      padding: 3px 7px;
+      border-radius: 5px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+
+    .badge-p135 { background: #dbeafe; color: #1d4ed8; }
+    .badge-fcc { background: #dcfce7; color: #15803d; }
+    .badge-txn { background: #fef3c7; color: #b45309; }
+    .badge-tier { background: #f1f5f9; color: #334155; }
+
+    .models-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #334155;
+    }
+
+    .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    .btn-request {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: #fff;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+
+    .btn-request:hover {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .status-msg {
+      padding: 40px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    footer {
+      margin-top: 24px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="brand-eyebrow">Searsmont Risk &bull; Aviation Specialty Desk</div>
+        <h1>California Mid-Market Rotorcraft Ledger</h1>
+        <div class="subtitle">FAA Registry &times; Part 135 Certificated Operators &times; FCC Part 87 Cross-Match (Masked Public View)</div>
+      </div>
+      <div class="header-meta">
+        <div class="live-pill"><span class="live-dot"></span> LIVE SUPABASE FEED</div>
+        <div>WA Producer #1017377 &bull; Searsmont Valley Management, LLC</div>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Filtered Operators</div>
+        <div class="kpi-value" id="kpi-ops">—</div>
+        <div class="kpi-sub">Deduplicated CA Fleets</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Turbine Hulls</div>
+        <div class="kpi-value" id="kpi-turbines">—</div>
+        <div class="kpi-sub">Active Turboshaft Airframes</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Twin-Turbine Hulls</div>
+        <div class="kpi-value" id="kpi-twins">—</div>
+        <div class="kpi-sub">Heavy / Utility / Fire Class</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Part 135 Certificated</div>
+        <div class="kpi-value" id="kpi-p135">—</div>
+        <div class="kpi-sub">Commercial Charter / Ops</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">FCC Part 87 Verified</div>
+        <div class="kpi-value" id="kpi-fcc">—</div>
+        <div class="kpi-sub">Active AC Radio Licenses</div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="Filter by airframe model (e.g. 407, UH-60, AS350, 212, S-76)..." />
+      </div>
+
+      <div class="select-wrap">
+        <select id="min-helis">
+          <option value="1">All Fleet Sizes (1–15)</option>
+          <option value="2">2+ Helicopters</option>
+          <option value="3">3+ Helicopters (Mid-Market)</option>
+          <option value="5">5+ Helicopters (Large)</option>
+        </select>
+      </div>
+
+      <div class="toggle-group">
+        <label class="toggle-label">
+          <span class="switch"><input type="checkbox" id="toggle-p135"><span class="slider"></span></span>
+          Part 135 Only
+        </label>
+        <label class="toggle-label">
+          <span class="switch"><input type="checkbox" id="toggle-twins"><span class="slider"></span></span>
+          Twin-Turbine Only
+        </label>
+        <label class="toggle-label">
+          <span class="switch"><input type="checkbox" id="toggle-fcc"><span class="slider"></span></span>
+          FCC Verified
+        </label>
+      </div>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Dossier ID</th>
+            <th>Fleet Tier</th>
+            <th class="num">Total Helis</th>
+            <th class="num">Turbines</th>
+            <th class="num">Twins</th>
+            <th>Verified Signals</th>
+            <th>Airframe Models</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="ledger-body">
+          <tr><td colspan="8" class="status-msg">Loading live rotorcraft intelligence...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer>
+      <div>Operator names, affiliated shell LLCs, and N-numbers are masked on the public ledger. Co-brokerage &amp; research inquiries only.</div>
+      <div id="row-count">Showing 0 records</div>
+    </footer>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://jhisabcjarskgttboyti.supabase.co";
+    const SUPABASE_ANON_KEY = "PASTE_YOUR_SUPABASE_ANON_KEY_HERE";
+
+    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let allRows = [];
+
+    async function fetchLedger() {
+      const { data, error } = await client
+        .from("ca_aviation_teaser")
+        .select("*");
+
+      if (error) {
+        document.getElementById("ledger-body").innerHTML =
+          `<tr><td colspan="8" class="status-msg">Error loading feed: ${error.message}</td></tr>`;
+        return;
+      }
+
+      allRows = data || [];
+      render();
+    }
+
+    function render() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const minHelis = parseInt(document.getElementById("min-helis").value, 10);
+      const onlyP135 = document.getElementById("toggle-p135").checked;
+      const onlyTwins = document.getElementById("toggle-twins").checked;
+      const onlyFcc = document.getElementById("toggle-fcc").checked;
+
+      const filtered = allRows.filter(r => {
+        if ((r.total_helis || 0) < minHelis) return false;
+        if (onlyP135 && !r.is_part135) return false;
+        if (onlyTwins && (r.twin_count || 0) < 1) return false;
+        if (onlyFcc && !r.has_active_fcc) return false;
+        if (q) {
+          const hay = `${r.dossier_id || ""} ${r.models || ""} ${r.fleet_tier || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      // Update KPIs
+      document.getElementById("kpi-ops").textContent = filtered.length.toLocaleString();
+      document.getElementById("kpi-turbines").textContent = filtered.reduce((s, r) => s + (r.turbine_count || 0), 0).toLocaleString();
+      document.getElementById("kpi-twins").textContent = filtered.reduce((s, r) => s + (r.twin_count || 0), 0).toLocaleString();
+      document.getElementById("kpi-p135").textContent = filtered.filter(r => r.is_part135).length.toLocaleString();
+      document.getElementById("kpi-fcc").textContent = filtered.filter(r => r.has_active_fcc).length.toLocaleString();
+      document.getElementById("row-count").textContent = `Showing ${filtered.length} of ${allRows.length} CA operators`;
+
+      const tbody = document.getElementById("ledger-body");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="status-msg">No operators match the current filter combination.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const signals = [
+          r.is_part135 ? `<span class="badge badge-p135">Part 135</span>` : "",
+          r.has_active_fcc ? `<span class="badge badge-fcc">FCC AC</span>` : "",
+          r.recent_txn ? `<span class="badge badge-txn">Recent BOS/SA</span>` : ""
+        ].filter(Boolean).join("") || `<span style="color:#94a3b8;font-size:12px;">Utility / Non-135</span>`;
+
+        const subject = encodeURIComponent(`Dossier Inquiry: ${r.dossier_id} (${r.turbine_count} Turbines)`);
+        return `
+          <tr>
+            <td><span class="dossier-id">${r.dossier_id}</span></td>
+            <td><span class="badge badge-tier">${r.fleet_tier || "Turbine Fleet"}</span></td>
+            <td class="num">${r.total_helis ?? 0}</td>
+            <td class="num">${r.turbine_count ?? 0}</td>
+            <td class="num">${r.twin_count ?? 0}</td>
+            <td>${signals}</td>
+            <td class="models-cell">${r.models || "—"}</td>
+            <td><a class="btn-request" href="mailto:alexei@searsmontrisk.com?subject=${subject}">Request Dossier</a></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    ["search-input", "min-helis", "toggle-p135", "toggle-twins", "toggle-fcc"].forEach(id => {
+      document.getElementById(id).addEventListener("input", render);
+      document.getElementById(id).addEventListener("change", render);
+    });
+
+    fetchLedger();
+  </script>
+</body>
+</html>
