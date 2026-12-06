@@ -449,13 +449,12 @@ async function fetchPaginated(viewName, orderClause) {
   const chunkSize = 1000;
   let offset = 0;
   let combined = [];
-  while (true) {
-    const url = `${SUPABASE_BASE}/${viewName}?select=*&order=${orderClause}`;
-    const res = await fetch(url, {
-      headers: { apikey: API_KEY, Range: `${offset}-${offset + chunkSize - 1}` }
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  while (offset < 10000) {
+    const url = `${SUPABASE_BASE}/${viewName}?select=*&order=${orderClause}&limit=${chunkSize}&offset=${offset}`;
+    const res = await fetch(url, { headers: { apikey: API_KEY } });
+    if (!res.ok) throw new Error(`${viewName} returned HTTP ${res.status}`);
     const chunk = await res.json();
+    console.log(viewName, "loaded chunk:", chunk.length);
     combined = combined.concat(chunk);
     if (chunk.length < chunkSize) break;
     offset += chunkSize;
