@@ -1,0 +1,35 @@
+name: Sync FAA & FCC Aviation Pipeline
+
+on:
+  schedule:
+    # Runs every Monday at 13:00 UTC (5:00 AM PST) after Sunday FCC weekly files post
+    - cron: '0 13 * * 1'
+  workflow_dispatch: # Allows manual one-click runs from the Actions tab
+
+jobs:
+  sync-aviation-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install requests pandas supabase
+
+      - name: Sync FAA Turbine Rotorcraft Registry
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/sync_faa_rotorcraft.py
+
+      - name: Sync FCC Part 87 Ground Stations (AA/AF/AR)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/sync_fcc_ground.py
