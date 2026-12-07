@@ -431,8 +431,13 @@
 </main>
 
 <script>
-const SUPABASE_BASE = "https://ucoqsqxrofngqbpdwqgn.supabase.co/rest/v1";
+const SUPABASE_HOST = "https://ucoqsqxrofngqbpdwqgn.supabase.co";
+const SUPABASE_BASE = `${SUPABASE_HOST}/rest/v1`;
 const API_KEY = "sb_publishable_TjHh3y-C-KGaf0pIM6J97g_WA5g7LLD";
+
+let AUTH_TOKEN = sessionStorage.getItem("sr_auth_token") || null;
+let AUTH_EMAIL = sessionStorage.getItem("sr_auth_email") || null;
+let PREVIEW_PUBLIC = false;
 
 let ACTIVE_TAB = "rotor"; // "rotor" | "mro"
 let ROTOR_ROWS = [];
@@ -445,15 +450,180 @@ const PAGE_SIZE = 50;
 const ROTOR_FLAGS = { p135: false, spm: false, twin: false, fcc: false };
 const MRO_FLAGS   = { sdr: false, afpp: false, bilateral: false, highvol: false };
 
-async function fetchPaginated(viewName, orderClause) {
+function isBrokerView() {
+  return Boolean(AUTH_TOKEN && !PREVIEW_PUBLIC);
+}
+
+// --- Inject Auth Bar & Dark Login Modal ---
+(function injectAuthUI() {
+  const style = document.createElement("style");
+  style.textContent = `
+    #srAuthBar {
+      position: fixed; top: 14px; right: 18px; z-index: 9999;
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(20, 23, 29, 0.92); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; color: #E5E7EB;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .sr-btn {
+      background: #2563EB; color: #fff; border: none; border-radius: 999px;
+      padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .sr-btn:hover { background: #1D4ED8; }
+    .sr-btn-ghost {
+      background: transparent; color: #9CA3AF; border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 999px; padding: 4px 10px; font-size: 11px; cursor: pointer;
+    }
+    .sr-btn-ghost:hover { color: #fff; border-color: rgba(255,255,255,0.35); }
+    .sr-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    #srModalBackdrop {
+      display: none; position: fixed; inset: 0; z-index: 10000;
+      background: rgba(0,0,0,0.72); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center;
+    }
+    #srModalBackdrop.open { display: flex; }
+    #srModal {
+      width: 100%; max-width: 380px; background: #14171D;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+      padding: 24px; color: #F3F4F6; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    #srModal h3 { margin: 0 0 6px; font-size: 18px; }
+    #srModal p { margin: 0 0 16px; font-size: 13px; color: #9CA3AF; }
+    #srModal input {
+      width: 100%; box-sizing: border-box; margin-bottom: 12px;
+      background: #0D0F12; border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px; padding: 10px 12px; color: #fff; font-size: 13px;
+    }
+    #srModalErr { color: #F87171; font-size: 12px; margin-bottom: 10px; min-height: 16px; }
+  `;
+  document.head.appendChild(style);
+
+  const bar = document.createElement("div");
+  bar.id = "srAuthBar";
+  document.body.appendChild(bar);
+
+  const modal = document.createElement("div");
+  modal.id = "srModalBackdrop";
+  modal.innerHTML = `
+    <div id="srModal">
+      <h3>Broker Portal Login</h3>
+      <p>Sign in with your Searsmont Risk credentials to unmask operator names, addresses, and tail numbers.</p>
+      <form id="srLoginForm">
+        <input type="email" id="srEmail" placeholder="Email address" required />
+        <input type="password" id="srPass" placeholder="Password" required />
+        <div id="srModalErr"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="sr-btn-ghost" onclick="closeLoginModal()">Cancel</button>
+          <button type="submit" class="sr-btn" id="srSubmitBtn">Sign In</button>
+        </div>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  document.getElementById("srLoginForm").addEventListener("submit", handleLogin);
+})();
+
+function renderAuthBar() {
+  const bar = document.getElementById("srAuthBar");
+  if (!AUTH_TOKEN) {
+    bar.innerHTML = `<button class="sr-btn" onclick="openLoginModal()">Broker Login</button>`;
+  } else {
+    const modeColor = PREVIEW_PUBLIC ? "#F59E0B" : "#10B981";
+    const modeLabel = PREVIEW_PUBLIC ? "Public Preview" : "Broker View";
+    const toggleText = PREVIEW_PUBLIC ? "Switch to Broker View" : "Preview Public";
+    bar.innerHTML = `
+      <span class="sr-dot" style="background:${modeColor};"></span>
+      <strong style="color:#fff;">${modeLabel}</strong>
+      <button class="sr-btn-ghost" onclick="togglePreviewMode()">${toggleText}</button>
+      <button class="sr-btn-ghost" onclick="handleLogout()">Sign Out</button>
+    `;
+  }
+}
+
+function openLoginModal() {
+  document.getElementById("srModalErr").textContent = "";
+  document.getElementById("srModalBackdrop").classList.add("open");
+  document.getElementById("srEmail").focus();
+}
+
+function closeLoginModal() {
+  document.getElementById("srModalBackdrop").classList.remove("open");
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById("srSubmitBtn");
+  const errEl = document.getElementById("srModalErr");
+  const email = document.getElementById("srEmail").value.trim();
+  const password = document.getElementById("srPass").value;
+
+  btn.disabled = true;
+  btn.textContent = "Signing in…";
+  errEl.textContent = "";
+
+  try {
+    const res = await fetch(`${SUPABASE_HOST}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error_description || data.msg || "Invalid credentials");
+
+    AUTH_TOKEN = data.access_token;
+    AUTH_EMAIL = data.user?.email || email;
+    PREVIEW_PUBLIC = false;
+    sessionStorage.setItem("sr_auth_token", AUTH_TOKEN);
+    sessionStorage.setItem("sr_auth_email", AUTH_EMAIL);
+
+    closeLoginModal();
+    renderAuthBar();
+    await loadRotorData();
+  } catch (err) {
+    errEl.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Sign In";
+  }
+}
+
+async function togglePreviewMode() {
+  PREVIEW_PUBLIC = !PREVIEW_PUBLIC;
+  renderAuthBar();
+  await loadRotorData();
+}
+
+async function handleLogout() {
+  AUTH_TOKEN = null;
+  AUTH_EMAIL = null;
+  PREVIEW_PUBLIC = false;
+  sessionStorage.removeItem("sr_auth_token");
+  sessionStorage.removeItem("sr_auth_email");
+  renderAuthBar();
+  await loadRotorData();
+}
+
+// --- Data Fetching ---
+async function fetchPaginated(viewName, orderClause, useAuth = false) {
   const chunkSize = 1000;
   let offset = 0;
   let combined = [];
+  const headers = { apikey: API_KEY };
+  if (useAuth && AUTH_TOKEN) {
+    headers["Authorization"] = `Bearer ${AUTH_TOKEN}`;
+  }
+
   while (true) {
     const url = `${SUPABASE_BASE}/${viewName}?select=*&order=${orderClause}`;
     const res = await fetch(url, {
-      headers: { apikey: API_KEY, Range: `${offset}-${offset + chunkSize - 1}` }
+      headers: { ...headers, Range: `${offset}-${offset + chunkSize - 1}` }
     });
+    if (res.status === 401 && useAuth) {
+      handleLogout();
+      throw new Error("Session expired. Please sign in again.");
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const chunk = await res.json();
     combined = combined.concat(chunk);
@@ -461,6 +631,14 @@ async function fetchPaginated(viewName, orderClause) {
     offset += chunkSize;
   }
   return combined;
+}
+
+async function loadRotorData() {
+  const tableName = isBrokerView() ? "us_aviation_operators" : "us_aviation_teaser";
+  document.getElementById("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);">Loading ${isBrokerView() ? "unmasked broker" : "public teaser"} schedule…</td></tr>`;
+  ROTOR_ROWS = await fetchPaginated(tableName, "turbine_count.desc,twin_count.desc,dossier_id.asc", isBrokerView());
+  document.getElementById("countRotor").textContent = ROTOR_ROWS.length.toLocaleString();
+  switchTab(ACTIVE_TAB);
 }
 
 function renderPills() {
@@ -507,17 +685,22 @@ function switchTab(tab) {
   document.getElementById("searchInput").value = "";
 
   if (tab === "rotor") {
+    const unmasked = isBrokerView();
     document.getElementById("heroTitle").innerHTML = `U.S. Turbine &amp; Part 135 Rotorcraft <span class="serif-italic">Schedule</span>`;
-    document.getElementById("heroSub").textContent = "50-state mid-market commercial helicopter fleets (1–15 airframes) cross-matched across FAA Civil Aviation Registry, Part 135 certificates, Restricted/SPM missions (14 CFR 21.25), and active FCC Part 87 licenses. Entities masked for broker exclusivity.";
-    document.getElementById("searchInput").placeholder = "Search model (AS350, UH-60), mission, or ID…";
+    document.getElementById("heroSub").textContent = unmasked
+      ? "BROKER PORTAL ACTIVE — Full unmasked operator entities, physical addresses, tail numbers, and live FAA/FCC Part 87 ground station matches."
+      : "50-state mid-market commercial helicopter fleets (1–15 airframes) cross-matched across FAA Civil Aviation Registry, Part 135 certificates, Restricted/SPM missions (14 CFR 21.25), and active FCC Part 87 licenses. Entities masked for broker exclusivity.";
+    document.getElementById("searchInput").placeholder = unmasked
+      ? "Search operator name, N-number, city, model (AS350), or ID…"
+      : "Search model (AS350, UH-60), mission, or ID…";
     document.getElementById("kpiLabel1").textContent = "Matching Operators";
     document.getElementById("kpiLabel2").textContent = "Turbine Airframes";
     document.getElementById("kpiLabel3").textContent = "Part 135 Certificated";
     document.getElementById("kpiLabel4").textContent = "Restricted / SPM (Fire/Ag)";
     document.getElementById("tableHead").innerHTML = `
       <tr>
-        <th>Dossier ID</th><th>State</th><th>Fleet Tier</th><th>Turbines / Total</th>
-        <th>Airframe Models</th><th>Underwriting Triggers</th><th>Action</th>
+        <th>${unmasked ? "Operator &amp; Dossier" : "Dossier ID"}</th><th>State</th><th>Fleet Tier</th><th>Turbines / Total</th>
+        <th>${unmasked ? "Airframe Models &amp; Tails" : "Airframe Models"}</th><th>Underwriting Triggers</th><th>Action</th>
       </tr>`;
     populateStateDropdown(ROTOR_ROWS);
   } else {
@@ -555,7 +738,7 @@ function applyFilters() {
       if (ROTOR_FLAGS.twin && !(r.twin_count > 0)) return false;
       if (ROTOR_FLAGS.fcc && !r.has_active_fcc) return false;
       if (q) {
-        const hay = `${r.dossier_id} ${r.state} ${r.fleet_tier} ${r.models} ${r.restricted_missions}`.toLowerCase();
+        const hay = `${r.dossier_id} ${r.operator_name || ""} ${r.city || ""} ${r.tail_numbers || ""} ${r.state} ${r.fleet_tier} ${r.models} ${r.restricted_missions}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -598,6 +781,7 @@ function renderTable() {
   const tbody = document.getElementById("tableBody");
   const start = PAGE * PAGE_SIZE;
   const slice = FILTERED.slice(start, start + PAGE_SIZE);
+  const unmasked = isBrokerView();
 
   if (!slice.length) {
     tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:32px; color:var(--ink-muted);">No matching records found.</td></tr>`;
@@ -612,15 +796,30 @@ function renderTable() {
       const twinNote = r.twin_count > 0 ? ` <span style="color:var(--peach);">(${r.twin_count} Twin)</span>` : "";
       const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("Dossier Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Dossier " + r.dossier_id + " (" + r.state + " — " + r.models + ") as one of my free sample dossiers.\n\nAgency / License Info:\n")}`;
 
+      const col1 = unmasked
+        ? `<div style="font-weight:600; color:#fff;">${r.operator_name || "—"}</div>
+           <div class="mono" style="font-size:11px; color:var(--seafoam);">${r.dossier_id}</div>
+           <div style="font-size:11px; color:var(--ink-muted); margin-top:2px;">${[r.street_address, r.city, r.zip_code].filter(Boolean).join(", ")}</div>`
+        : `<span class="mono" style="font-weight:500; color:#fff;">${r.dossier_id}</span>`;
+
+      const col5 = unmasked
+        ? `<div>${r.models || "—"}</div>
+           <div class="mono" style="font-size:11px; color:var(--ink-muted); margin-top:3px;">${r.tail_numbers || ""}</div>`
+        : `${r.models || "—"}`;
+
+      const col7 = unmasked
+        ? `<span style="color:#10B981; font-size:12px; font-weight:600;">Unlocked ✓</span>`
+        : `<a class="unlock-link" href="${mailto}">Unlock &rarr;</a>`;
+
       return `
         <tr>
-          <td class="mono" style="font-weight:500; color:#fff;">${r.dossier_id}</td>
+          <td style="max-width:260px;">${col1}</td>
           <td><span class="badge b-state">${r.state}</span></td>
           <td style="color:var(--ink-muted);">${r.fleet_tier || "—"}</td>
           <td class="mono"><strong style="color:var(--seafoam);">${r.turbine_count}</strong> / ${r.total_helis}${twinNote}</td>
-          <td style="max-width:260px; color:var(--ink);">${r.models || "—"}</td>
+          <td style="max-width:260px; color:var(--ink);">${col5}</td>
           <td>${badges.join("")}</td>
-          <td><a class="unlock-link" href="${mailto}">Unlock &rarr;</a></td>
+          <td>${col7}</td>
         </tr>`;
     }).join("");
   } else {
@@ -667,10 +866,9 @@ function changePage(delta) {
 }
 
 (async () => {
+  renderAuthBar();
   try {
-    ROTOR_ROWS = await fetchPaginated("us_aviation_teaser", "turbine_count.desc,twin_count.desc,dossier_id.asc");
-    document.getElementById("countRotor").textContent = ROTOR_ROWS.length.toLocaleString();
-    switchTab("rotor");
+    await loadRotorData();
 
     // Background-load Part 145 MROs so switching tabs is instant
     MRO_ROWS = await fetchPaginated("us_mro_teaser", "sdr_count.desc,has_airframe.desc,has_powerplant.desc,dossier_id.asc");
