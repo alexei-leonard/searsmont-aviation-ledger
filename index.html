@@ -397,6 +397,9 @@
     border-color: rgba(97, 120, 145, 0.35) !important;
   }
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
 </head>
 <body>
 
@@ -979,6 +982,268 @@ function changePage(delta) {
     console.error(err);
     document.getElementById("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:32px; color:#F87171;">Failed to load feed: ${err.message}</td></tr>`;
   }
+})();
+</script>
+
+<script>
+// === SEARSMONT INSTITUTIONAL GEOGRAPHIC HEATMAP ===
+(function initSearsmontHeatmap() {
+  const NAME_TO_CODE = {
+    "Alabama":"AL","Alaska":"AK","Arizona":"AZ","Arkansas":"AR","California":"CA",
+    "Colorado":"CO","Connecticut":"CT","Delaware":"DE","District of Columbia":"DC","Florida":"FL",
+    "Georgia":"GA","Hawaii":"HI","Idaho":"ID","Illinois":"IL","Indiana":"IN","Iowa":"IA",
+    "Kansas":"KS","Kentucky":"KY","Louisiana":"LA","Maine":"ME","Maryland":"MD",
+    "Massachusetts":"MA","Michigan":"MI","Minnesota":"MN","Mississippi":"MS","Missouri":"MO",
+    "Montana":"MT","Nebraska":"NE","Nevada":"NV","New Hampshire":"NH","New Jersey":"NJ",
+    "New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND","Ohio":"OH",
+    "Oklahoma":"OK","Oregon":"OR","Pennsylvania":"PA","Rhode Island":"RI","South Carolina":"SC",
+    "South Dakota":"SD","Tennessee":"TN","Texas":"TX","Utah":"UT","Vermont":"VT",
+    "Virginia":"VA","Washington":"WA","West Virginia":"WV","Wisconsin":"WI","Wyoming":"WY"
+  };
+
+  let MAP = null;
+  let GEO_LAYER = null;
+  let GEO_DATA = null;
+  let HEAT_METRIC = "count"; // "count" | "volume"
+  let MAP_OPEN = true;
+
+  // Inject Styles
+  const st = document.createElement("style");
+  st.textContent = `
+    #srMapCard {
+      background: #1B263B; border: 1px solid rgba(97, 120, 145, 0.28);
+      border-radius: 12px; margin: 16px auto; overflow: hidden;
+      max-width: 100%;
+    }
+    #srMapHeader {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 16px; border-bottom: 1px solid rgba(97, 120, 145, 0.22);
+      background: rgba(20, 29, 46, 0.65);
+    }
+    .sr-map-title {
+      font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #D5B893; display: flex; align-items: center; gap: 8px;
+    }
+    .sr-map-controls { display: flex; align-items: center; gap: 8px; }
+    .sr-map-btn {
+      background: transparent; color: #94A3B8; border: 1px solid rgba(97, 120, 145, 0.35);
+      border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .sr-map-btn.active {
+      background: rgba(213, 184, 147, 0.16); color: #D5B893; border-color: #D5B893;
+    }
+    .sr-map-btn:hover { color: #fff; border-color: rgba(213, 184, 147, 0.6); }
+    #srMapContainer { height: 370px; width: 100%; background: #141D2E; position: relative; }
+    #srMapContainer.collapsed { display: none; }
+    .leaflet-container { background: #141D2E !important; font-family: inherit !important; }
+    .sr-tooltip {
+      background: #141D2E !important; border: 1px solid rgba(213, 184, 147, 0.45) !important;
+      color: #F1F5F9 !important; border-radius: 8px !important; padding: 8px 11px !important;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55) !important; font-size: 12px !important;
+    }
+    .sr-tooltip::before { display: none !important; }
+    .sr-legend {
+      display: flex; align-items: center; gap: 6px; font-size: 11px; color: #94A3B8;
+    }
+    .sr-swatch { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+  `;
+  document.head.appendChild(st);
+
+  // Mount Map Card directly above the main data table
+  const tableEl = document.querySelector("table");
+  const anchor = tableEl ? (tableEl.closest("div") || tableEl) : document.body;
+
+  const card = document.createElement("div");
+  card.id = "srMapCard";
+  card.innerHTML = `
+    <div id="srMapHeader">
+      <div class="sr-map-title">
+        <span>U.S. Concentration Heatmap</span>
+        <span id="srMapHint" style="color:#617891; font-weight:400; text-transform:none; letter-spacing:0;">· Click any state to filter table</span>
+      </div>
+      <div class="sr-map-controls">
+        <div class="sr-legend">
+          <span>Low</span>
+          <span class="sr-swatch" style="background:#24344F;"></span>
+          <span class="sr-swatch" style="background:#4A6583;"></span>
+          <span class="sr-swatch" style="background:#B5946B;"></span>
+          <span class="sr-swatch" style="background:#8C2D33;"></span>
+          <span>High</span>
+        </div>
+        <button class="sr-map-btn active" id="srMetricCount">By Entities</button>
+        <button class="sr-map-btn" id="srMetricVol">By Airframes</button>
+        <button class="sr-map-btn" id="srMapToggle">Hide Map</button>
+      </div>
+    </div>
+    <div id="srMapContainer"></div>
+  `;
+  anchor.parentNode.insertBefore(card, anchor);
+
+  document.getElementById("srMetricCount").onclick = () => {
+    HEAT_METRIC = "count";
+    document.getElementById("srMetricCount").classList.add("active");
+    document.getElementById("srMetricVol").classList.remove("active");
+    updateHeatmap();
+  };
+  document.getElementById("srMetricVol").onclick = () => {
+    HEAT_METRIC = "volume";
+    document.getElementById("srMetricVol").classList.add("active");
+    document.getElementById("srMetricCount").classList.remove("active");
+    updateHeatmap();
+  };
+  document.getElementById("srMapToggle").onclick = () => {
+    MAP_OPEN = !MAP_OPEN;
+    const el = document.getElementById("srMapContainer");
+    el.classList.toggle("collapsed", !MAP_OPEN);
+    document.getElementById("srMapToggle").textContent = MAP_OPEN ? "Hide Map" : "Show Map";
+    if (MAP_OPEN && MAP) setTimeout(() => MAP.invalidateSize(), 60);
+  };
+
+  function getFilteredIgnoringState() {
+    const q = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+    if (ACTIVE_TAB === "rotor") {
+      return ROTOR_ROWS.filter(r => {
+        if (ROTOR_FLAGS.p135 && !r.is_part135) return false;
+        if (ROTOR_FLAGS.spm && !r.is_restricted) return false;
+        if (ROTOR_FLAGS.twin && !(r.twin_count > 0)) return false;
+        if (ROTOR_FLAGS.fcc && !r.has_active_fcc) return false;
+        if (q) {
+          const hay = `${r.dossier_id} ${r.operator_name || ""} ${r.city || ""} ${r.tail_numbers || ""} ${r.state} ${r.fleet_tier} ${r.models} ${r.restricted_missions}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    } else {
+      return MRO_ROWS.filter(r => {
+        if (MRO_FLAGS.sdr && !(r.sdr_count > 0)) return false;
+        if (MRO_FLAGS.afpp && !(r.has_airframe && r.has_powerplant)) return false;
+        if (MRO_FLAGS.bilateral && !r.has_bilateral) return false;
+        if (MRO_FLAGS.highvol && r.mro_tier !== "High-Volume Active MRO") return false;
+        if (q) {
+          const hay = `${r.dossier_id} ${r.agency_name || ""} ${r.dba || ""} ${r.cert_no || ""} ${r.city || ""} ${r.accountable_manager || ""} ${r.state} ${r.mro_tier} ${r.ratings_summary}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+  }
+
+  function getHeatColor(val, maxVal) {
+    if (!val || maxVal <= 0) return "#1B263B";
+    const ratio = val / maxVal;
+    if (ratio >= 0.72) return "#8C2D33"; // Caput Mortuum Oxblood (peak concentration)
+    if (ratio >= 0.42) return "#B5946B"; // Warm Tan / Bronze
+    if (ratio >= 0.18) return "#4A6583"; // Slate Gray
+    return "#283B5A";                    // Space Cadet Mid
+  }
+
+  function updateHeatmap() {
+    const volBtn = document.getElementById("srMetricVol");
+    if (volBtn) volBtn.textContent = ACTIVE_TAB === "rotor" ? "By Turbines" : "By Active SDRs";
+    if (!MAP || !GEO_DATA) return;
+
+    const rows = getFilteredIgnoringState();
+    const stats = {};
+    rows.forEach(r => {
+      const code = r.state;
+      if (!code) return;
+      if (!stats[code]) stats[code] = { count: 0, vol: 0, f1: 0, f2: 0 };
+      stats[code].count += 1;
+      if (ACTIVE_TAB === "rotor") {
+        stats[code].vol += (r.turbine_count || 0);
+        if (r.is_part135) stats[code].f1 += 1;
+        if (r.has_active_fcc) stats[code].f2 += 1;
+      } else {
+        stats[code].vol += (r.sdr_count || 0);
+        if (r.has_airframe && r.has_powerplant) stats[code].f1 += 1;
+        if (r.has_bilateral) stats[code].f2 += 1;
+      }
+    });
+
+    const maxVal = Math.max(
+      1,
+      ...Object.values(stats).map(s => (HEAT_METRIC === "count" ? s.count : s.vol))
+    );
+    const selectedState = document.getElementById("stateFilter")?.value || "ALL";
+
+    if (GEO_LAYER) MAP.removeLayer(GEO_LAYER);
+    GEO_LAYER = L.geoJSON(GEO_DATA, {
+      style: feature => {
+        const code = NAME_TO_CODE[feature.properties.name];
+        const s = stats[code] || { count: 0, vol: 0 };
+        const val = HEAT_METRIC === "count" ? s.count : s.vol;
+        const isSel = selectedState === code;
+        return {
+          fillColor: getHeatColor(val, maxVal),
+          fillOpacity: val > 0 ? 0.88 : 0.45,
+          color: isSel ? "#D5B893" : "#141D2E",
+          weight: isSel ? 2.5 : 1
+        };
+      },
+      onEachFeature: (feature, layer) => {
+        const name = feature.properties.name;
+        const code = NAME_TO_CODE[name];
+        const s = stats[code] || { count: 0, vol: 0, f1: 0, f2: 0 };
+
+        const html = ACTIVE_TAB === "rotor"
+          ? `<div style="font-weight:700; color:#D5B893; margin-bottom:4px;">${name} (${code || "—"})</div>
+             <div>Operators: <strong>${s.count.toLocaleString()}</strong></div>
+             <div>Turbine Airframes: <strong>${s.vol.toLocaleString()}</strong></div>
+             <div style="color:#94A3B8; font-size:11px; margin-top:3px;">Part 135: ${s.f1} · FCC Pt. 87: ${s.f2}</div>`
+          : `<div style="font-weight:700; color:#D5B893; margin-bottom:4px;">${name} (${code || "—"})</div>
+             <div>Part 145 MROs: <strong>${s.count.toLocaleString()}</strong></div>
+             <div>2024–26 SDRs: <strong>${s.vol.toLocaleString()}</strong></div>
+             <div style="color:#94A3B8; font-size:11px; margin-top:3px;">A+P Rated: ${s.f1} · Bilateral: ${s.f2}</div>`;
+
+        layer.bindTooltip(html, { sticky: true, className: "sr-tooltip" });
+
+        layer.on("mouseover", () => {
+          layer.setStyle({ weight: 2, color: "#D5B893" });
+          layer.bringToFront();
+        });
+        layer.on("mouseout", () => {
+          const isSel = (document.getElementById("stateFilter")?.value || "ALL") === code;
+          layer.setStyle({ weight: isSel ? 2.5 : 1, color: isSel ? "#D5B893" : "#141D2E" });
+        });
+        layer.on("click", () => {
+          if (!code) return;
+          const sel = document.getElementById("stateFilter");
+          if (!sel) return;
+          sel.value = (sel.value === code) ? "ALL" : code;
+          applyFilters();
+        });
+      }
+    }).addTo(MAP);
+  }
+
+  // Wrap existing applyFilters() so the heatmap updates automatically on every tab/pill/search change
+  const _origApplyFilters = window.applyFilters;
+  window.applyFilters = function() {
+    _origApplyFilters();
+    updateHeatmap();
+  };
+
+  // Initialize Leaflet Map & Load U.S. States GeoJSON
+  MAP = L.map("srMapContainer", {
+    center: [39.0, -96.5],
+    zoom: 4,
+    minZoom: 3,
+    maxZoom: 7,
+    zoomControl: true,
+    attributionControl: false
+  });
+
+  fetch("https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json")
+    .then(r => r.json())
+    .then(geo => {
+      GEO_DATA = geo;
+      updateHeatmap();
+    })
+    .catch(err => {
+      console.error("Map GeoJSON load error:", err);
+      document.getElementById("srMapContainer").innerHTML =
+        `<div style="padding:40px; text-align:center; color:#94A3B8;">Unable to load U.S. map layer.</div>`;
+    });
 })();
 </script>
 </body>
