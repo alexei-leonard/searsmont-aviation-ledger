@@ -333,6 +333,70 @@
     input[type="text"] { min-width: 100%; }
   }
 </style>
+
+<style>
+  /* === SEARSMONT INSTITUTIONAL PALETTE (Space Cadet / Slate / Tan / Oxblood) === */
+  :root {
+    --bg: #141D2E !important;
+    --bg-elevated: #1B263B !important;
+    --bg-card: #22304A !important;
+    --border: rgba(97, 120, 145, 0.28) !important;
+    --azure: #D5B893 !important;      /* Warm Tan primary accent */
+    --seafoam: #D5B893 !important;    /* Warm Tan for dossier IDs & phone numbers */
+    --peach: #E28B8B !important;      /* Muted oxblood-rose for SDR counts */
+    --ink: #F1F5F9 !important;
+    --ink-muted: #94A3B8 !important;
+    --ink-dim: #617891 !important;
+  }
+
+  body {
+    background-color: #141D2E !important;
+  }
+
+  /* Primary CTA ("Claim 2 Free Dossiers") & Active Pills */
+  .cta-btn, .btn-primary, a[href*="mailto"].btn, button.primary,
+  .sr-btn-primary {
+    background: #D5B893 !important;
+    color: #141D2E !important;
+    border-color: #D5B893 !important;
+    font-weight: 700 !important;
+  }
+  .cta-btn:hover, .btn-primary:hover, .sr-btn-primary:hover {
+    background: #E2CBB0 !important;
+  }
+
+  /* Underwriting Trigger Badges */
+  .badge.b-spm {
+    background: rgba(99, 32, 36, 0.55) !important;
+    color: #F3B3B3 !important;
+    border: 1px solid rgba(180, 68, 74, 0.45) !important;
+  }
+  .badge.b-p135 {
+    background: rgba(97, 120, 145, 0.30) !important;
+    color: #CBD5E1 !important;
+    border: 1px solid rgba(97, 120, 145, 0.55) !important;
+  }
+  .badge.b-fcc {
+    background: rgba(111, 77, 56, 0.40) !important;
+    color: #D5B893 !important;
+    border: 1px solid rgba(213, 184, 147, 0.35) !important;
+  }
+  .badge.b-state {
+    background: #25344F !important;
+    color: #CBD5E1 !important;
+    border: 1px solid rgba(97, 120, 145, 0.4) !important;
+  }
+
+  /* Auth Modal Surface */
+  #srModal {
+    background: #1B263B !important;
+    border-color: rgba(97, 120, 145, 0.35) !important;
+  }
+  #srModal input {
+    background: #141D2E !important;
+    border-color: rgba(97, 120, 145, 0.35) !important;
+  }
+</style>
 </head>
 <body>
 
