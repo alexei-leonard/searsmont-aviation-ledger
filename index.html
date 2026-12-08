@@ -505,7 +505,6 @@ function isBrokerView() {
   const bar = document.createElement("div");
   bar.id = "srAuthBar";
 
-  // Find and replace the "← Main Desk" button in the header
   const mainDeskBtn = Array.from(document.querySelectorAll("a, button"))
     .find(el => el.textContent && el.textContent.includes("Main Desk"));
   if (mainDeskBtn && mainDeskBtn.parentNode) {
@@ -519,7 +518,7 @@ function isBrokerView() {
   modal.innerHTML = `
     <div id="srModal">
       <h3>Broker Portal Login</h3>
-      <p>Sign in with your Searsmont Risk credentials to unmask operator names, addresses, and tail numbers.</p>
+      <p>Sign in with your Searsmont Risk credentials to unmask operator names, MRO facilities, addresses, tail numbers, and Accountable Manager contacts.</p>
       <form id="srLoginForm">
         <input type="email" id="srEmail" placeholder="Email address" required />
         <input type="password" id="srPass" placeholder="Password" required />
@@ -591,7 +590,7 @@ async function handleLogin(e) {
 
     closeLoginModal();
     renderAuthBar();
-    await loadRotorData();
+    await loadAllData();
   } catch (err) {
     errEl.textContent = err.message;
   } finally {
@@ -603,7 +602,7 @@ async function handleLogin(e) {
 async function togglePreviewMode() {
   PREVIEW_PUBLIC = !PREVIEW_PUBLIC;
   renderAuthBar();
-  await loadRotorData();
+  await loadAllData();
 }
 
 async function handleLogout() {
@@ -613,7 +612,7 @@ async function handleLogout() {
   sessionStorage.removeItem("sr_auth_token");
   sessionStorage.removeItem("sr_auth_email");
   renderAuthBar();
-  await loadRotorData();
+  await loadAllData();
 }
 
 // --- Data Fetching ---
@@ -644,12 +643,22 @@ async function fetchPaginated(viewName, orderClause, useAuth = false) {
   return combined;
 }
 
-async function loadRotorData() {
-  const tableName = isBrokerView() ? "us_aviation_operators" : "us_aviation_teaser";
-  document.getElementById("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);">Loading ${isBrokerView() ? "unmasked broker" : "public teaser"} schedule…</td></tr>`;
-  ROTOR_ROWS = await fetchPaginated(tableName, "turbine_count.desc,twin_count.desc,dossier_id.asc", isBrokerView());
+async function loadAllData() {
+  const unmasked = isBrokerView();
+  const rotorTable = unmasked ? "us_aviation_operators" : "us_aviation_teaser";
+  const mroTable   = unmasked ? "us_mro_facilities"     : "us_mro_teaser";
+
+  document.getElementById("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);">Loading ${unmasked ? "unmasked broker" : "public teaser"} schedule…</td></tr>`;
+
+  ROTOR_ROWS = await fetchPaginated(rotorTable, "turbine_count.desc,twin_count.desc,dossier_id.asc", unmasked);
   document.getElementById("countRotor").textContent = ROTOR_ROWS.length.toLocaleString();
-  switchTab(ACTIVE_TAB);
+  if (ACTIVE_TAB === "rotor") switchTab("rotor");
+
+  MRO_LOADED = false;
+  MRO_ROWS = await fetchPaginated(mroTable, "sdr_count.desc,has_airframe.desc,has_powerplant.desc,dossier_id.asc", unmasked);
+  MRO_LOADED = true;
+  document.getElementById("countMro").textContent = MRO_ROWS.length.toLocaleString();
+  if (ACTIVE_TAB === "mro") switchTab("mro");
 }
 
 function renderPills() {
@@ -691,12 +700,12 @@ function populateStateDropdown(rows) {
 
 function switchTab(tab) {
   ACTIVE_TAB = tab;
+  const unmasked = isBrokerView();
   document.getElementById("tabRotor").classList.toggle("active", tab === "rotor");
   document.getElementById("tabMro").classList.toggle("active", tab === "mro");
   document.getElementById("searchInput").value = "";
 
   if (tab === "rotor") {
-    const unmasked = isBrokerView();
     document.getElementById("heroTitle").innerHTML = `U.S. Turbine &amp; Part 135 Rotorcraft <span class="serif-italic">Schedule</span>`;
     document.getElementById("heroSub").textContent = unmasked
       ? "BROKER PORTAL ACTIVE — Full unmasked operator entities, physical addresses, tail numbers, and live FAA/FCC Part 87 ground station matches."
@@ -716,16 +725,20 @@ function switchTab(tab) {
     populateStateDropdown(ROTOR_ROWS);
   } else {
     document.getElementById("heroTitle").innerHTML = `U.S. FAA Part 145 MRO &amp; Repair Station <span class="serif-italic">Schedule</span>`;
-    document.getElementById("heroSub").textContent = "50-state FAA Part 145 certificated repair stations cross-matched against 2024–2026 FAA Service Difficulty Reports (SDRs) and EASA/TCCA bilateral agreements. Facility names and Accountable Manager contacts masked for broker exclusivity.";
-    document.getElementById("searchInput").placeholder = "Search ratings (Airframe, Powerplant, Class 3) or ID…";
+    document.getElementById("heroSub").textContent = unmasked
+      ? "BROKER PORTAL ACTIVE — Full unmasked Part 145 repair stations, FAA certificate numbers, physical addresses, and Accountable Manager / Liaison contacts."
+      : "50-state FAA Part 145 certificated repair stations cross-matched against 2024–2026 FAA Service Difficulty Reports (SDRs) and EASA/TCCA bilateral agreements. Facility names and Accountable Manager contacts masked for broker exclusivity.";
+    document.getElementById("searchInput").placeholder = unmasked
+      ? "Search facility name, DBA, cert #, city, Accountable Manager, or ratings…"
+      : "Search ratings (Airframe, Powerplant, Class 3) or ID…";
     document.getElementById("kpiLabel1").textContent = "Matching MROs";
     document.getElementById("kpiLabel2").textContent = "Active SDR Submitters";
     document.getElementById("kpiLabel3").textContent = "Airframe + Powerplant";
     document.getElementById("kpiLabel4").textContent = "Bilateral (EASA/TCCA)";
     document.getElementById("tableHead").innerHTML = `
       <tr>
-        <th>Dossier ID</th><th>State</th><th>MRO Tier</th><th>2024–26 SDRs</th>
-        <th>FAA Ratings</th><th>Underwriting Triggers</th><th>Action</th>
+        <th>${unmasked ? "Facility &amp; Dossier" : "Dossier ID"}</th><th>State</th><th>MRO Tier</th><th>2024–26 SDRs</th>
+        <th>FAA Ratings</th><th>Underwriting Triggers</th><th>${unmasked ? "Contacts" : "Action"}</th>
       </tr>`;
     if (!MRO_LOADED) {
       document.getElementById("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);">Loading 3,990 U.S. Part 145 MRO facilities…</td></tr>`;
@@ -762,7 +775,7 @@ function applyFilters() {
       if (MRO_FLAGS.bilateral && !r.has_bilateral) return false;
       if (MRO_FLAGS.highvol && r.mro_tier !== "High-Volume Active MRO") return false;
       if (q) {
-        const hay = `${r.dossier_id} ${r.state} ${r.mro_tier} ${r.ratings_summary}`.toLowerCase();
+        const hay = `${r.dossier_id} ${r.agency_name || ""} ${r.dba || ""} ${r.cert_no || ""} ${r.city || ""} ${r.accountable_manager || ""} ${r.state} ${r.mro_tier} ${r.ratings_summary}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -849,15 +862,33 @@ function renderTable() {
 
       const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("MRO Dossier Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Part 145 MRO Dossier " + r.dossier_id + " (" + r.state + " — " + r.mro_tier + ") including Accountable Manager contact details.\n\nAgency / License Info:\n")}`;
 
+      const dbaLine = (r.dba && r.dba !== r.agency_name)
+        ? `<div style="font-size:11px; color:var(--peach);">DBA: ${r.dba}</div>` : "";
+      const col1 = unmasked
+        ? `<div style="font-weight:600; color:#fff;">${r.agency_name || "—"}</div>
+           ${dbaLine}
+           <div class="mono" style="font-size:11px; color:var(--seafoam);">${r.dossier_id}${r.cert_no ? ` · Cert ${r.cert_no}` : ""}</div>
+           <div style="font-size:11px; color:var(--ink-muted); margin-top:2px;">${[r.address, r.city, r.postal_code].filter(Boolean).join(", ")}</div>`
+        : `<span class="mono" style="font-weight:500; color:#fff;">${r.dossier_id}</span>`;
+
+      const contactName = r.accountable_manager || r.liaison || "";
+      const contactPhone = r.am_phone || r.agency_phone || r.liaison_phone || "";
+      const contactEmail = r.am_email || r.agency_email || r.liaison_email || "";
+      const col7 = unmasked
+        ? `<div style="font-size:12px; color:#fff; font-weight:500;">${contactName || "Facility Contact"}</div>
+           ${contactPhone ? `<div class="mono" style="font-size:11px; color:var(--seafoam);">${contactPhone}</div>` : ""}
+           ${contactEmail ? `<div style="font-size:11px;"><a href="mailto:${contactEmail}" style="color:#60A5FA; text-decoration:none;">${contactEmail}</a></div>` : ""}`
+        : `<a class="unlock-link" href="${mailto}">Unlock &rarr;</a>`;
+
       return `
         <tr>
-          <td class="mono" style="font-weight:500; color:#fff;">${r.dossier_id}</td>
+          <td style="max-width:260px;">${col1}</td>
           <td><span class="badge b-state">${r.state}</span></td>
           <td style="color:var(--ink-muted);">${r.mro_tier || "—"}</td>
           <td class="mono">${sdrDisplay}</td>
-          <td style="max-width:280px; color:var(--ink); font-size:12px;">${r.ratings_summary || "—"}</td>
+          <td style="max-width:260px; color:var(--ink); font-size:12px;">${r.ratings_summary || "—"}</td>
           <td>${badges.join("")}</td>
-          <td><a class="unlock-link" href="${mailto}">Unlock &rarr;</a></td>
+          <td style="max-width:200px;">${col7}</td>
         </tr>`;
     }).join("");
   }
@@ -879,16 +910,7 @@ function changePage(delta) {
 (async () => {
   renderAuthBar();
   try {
-    await loadRotorData();
-
-    // Background-load Part 145 MROs so switching tabs is instant
-    MRO_ROWS = await fetchPaginated("us_mro_teaser", "sdr_count.desc,has_airframe.desc,has_powerplant.desc,dossier_id.asc");
-    MRO_LOADED = true;
-    document.getElementById("countMro").textContent = MRO_ROWS.length.toLocaleString();
-    if (ACTIVE_TAB === "mro") {
-      populateStateDropdown(MRO_ROWS);
-      applyFilters();
-    }
+    await loadAllData();
   } catch (err) {
     console.error(err);
     document.getElementById("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:32px; color:#F87171;">Failed to load feed: ${err.message}</td></tr>`;
