@@ -2816,5 +2816,74 @@ function changePage(delta) {
   updateCsvButton();
 })();
 </script>
+<script>
+// === SEARSMONT AVIATION POLISH: INDEX HEADLINE, TOPBAR FIT & EXCLUDE TRUSTEES ===
+(function initAviationFinalPolish() {
+  const HEADLINE_WORD = "Index"; // Change to "Intelligence" if preferred
+  const TRUSTEE_RX = /\b(TRUSTEE|TRUST\s+CO|TRUST\s+CORP|TVPX|BANK\s+OF\s+UTAH|WILMINGTON\s+TRUST|AIRCRAFT\s+GUARANTY|WELLS\s+FARGO\s+TRUST|SOUTHERN\s+AIRCRAFT\s+CONSULTANCY)\b/i;
+  let excludeTrustees = false;
+
+  // 1. Fix Request Access right-edge clip in sticky topbar
+  const st = document.createElement("style");
+  st.textContent = `
+    .topbar { padding: 12px 18px !important; }
+    .topbar-inner { gap: 10px !important; }
+    .nav-actions { flex-wrap: wrap !important; justify-content: flex-end; gap: 8px !important; }
+    #srAuthBar { flex-wrap: wrap; gap: 6px !important; }
+    .topbar .btn, .topbar .sr-btn, .topbar .sr-btn-ghost {
+      white-space: nowrap; padding: 7px 11px !important; font-size: 12px !important;
+    }
+  `;
+  document.head.appendChild(st);
+
+  // 2. Replace "Schedule" with "Index" on initial load & every tab switch
+  function updateHeroWord() {
+    const h1 = document.getElementById("heroTitle");
+    if (h1) h1.innerHTML = h1.innerHTML.replace(/>Schedule<\/span>/i, `>${HEADLINE_WORD}</span>`);
+  }
+
+  const _prevSwitchTab = window.switchTab;
+  window.switchTab = function (tab) {
+    _prevSwitchTab(tab);
+    updateHeroWord();
+  };
+  updateHeroWord();
+
+  // 3. Add "Exclude Trustees" pill on Rotorcraft tab in Broker View
+  const _prevRenderPills = window.renderPills;
+  window.renderPills = function () {
+    _prevRenderPills();
+    if (ACTIVE_TAB !== "rotor" || !isBrokerView()) return;
+    const group = document.getElementById("pillGroup");
+    if (!group || group.querySelector("#srExcludeTrusteesPill")) return;
+
+    const btn = document.createElement("button");
+    btn.id = "srExcludeTrusteesPill";
+    btn.className = `pill ${excludeTrustees ? "active" : ""}`;
+    btn.textContent = "Exclude Trustees";
+    btn.title = "Hide aircraft owner-trustees (TVPX, Bank of Utah, Wilmington Trust, etc.)";
+    btn.onclick = () => {
+      excludeTrustees = !excludeTrustees;
+      window.renderPills();
+      window.applyFilters();
+    };
+    group.appendChild(btn);
+  };
+
+  const _prevApplyFilters = window.applyFilters;
+  window.applyFilters = function () {
+    _prevApplyFilters();
+    if (ACTIVE_TAB === "rotor" && excludeTrustees && isBrokerView()) {
+      FILTERED = FILTERED.filter(r => !TRUSTEE_RX.test(r.operator_name || ""));
+      renderKpis();
+      window.renderTable();
+      const csvBtn = document.getElementById("srAvCsvBtn");
+      if (csvBtn) csvBtn.textContent = `↓ Export CSV (${FILTERED.length.toLocaleString()})`;
+    }
+  };
+
+  window.renderPills();
+})();
+</script>
 </body>
 </html>
