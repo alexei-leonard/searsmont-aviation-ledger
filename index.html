@@ -2336,5 +2336,485 @@ function changePage(delta) {
     .catch(err => console.error("FAA alert feed error:", err));
 })();
 </script>
+<!-- === SEARSMONT AVIATION STEP 4: PDF PLACEMENT BRIEF & BROKER CSV EXPORT === -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js"></script>
+<script>
+(function initAviationPdfAndCsv() {
+  const st = document.createElement("style");
+  st.textContent = `
+    #srAvCopyBriefBtn { display: none !important; }
+    #srAvCsvBtn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #141D2E; color: #D5B893;
+      border: 1px solid rgba(213, 184, 147, 0.48); border-radius: 8px;
+      padding: 8px 13px; font-family: 'IBM Plex Mono', monospace;
+      font-size: 11.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease; white-space: nowrap;
+    }
+    #srAvCsvBtn:hover {
+      background: rgba(213, 184, 147, 0.14); border-color: #D5B893; color: #F1F5F9;
+    }
+    #srAvCsvBtn.locked {
+      color: #94A3B8; border-color: rgba(97, 120, 145, 0.45);
+    }
+    #srAvCsvBtn.locked:hover {
+      color: #D5B893; border-color: rgba(213, 184, 147, 0.5);
+    }
+  `;
+  document.head.appendChild(st);
+
+  const txt = (v, fallback = "—") => {
+    const s = v === null || v === undefined ? "" : String(v).trim();
+    return s || fallback;
+  };
+
+  const todayStamp = () => new Date().toISOString().slice(0, 10);
+
+  // --- 1. Mount Broker-Gated Export CSV Button in Controls Bar ---
+  const searchEl = document.getElementById("searchInput");
+  const csvBtn = document.createElement("button");
+  csvBtn.type = "button";
+  csvBtn.id = "srAvCsvBtn";
+  if (searchEl && searchEl.parentNode) {
+    searchEl.parentNode.appendChild(csvBtn);
+  }
+
+  function updateCsvButton() {
+    const count = Array.isArray(FILTERED) ? FILTERED.length : 0;
+    if (isBrokerView()) {
+      csvBtn.classList.remove("locked");
+      csvBtn.textContent = `↓ Export CSV (${count.toLocaleString()})`;
+      csvBtn.title = "Download full filtered schedule with FAA alert matches & underwriting wedges";
+    } else {
+      csvBtn.classList.add("locked");
+      csvBtn.textContent = "🔒 Export CSV";
+      csvBtn.title = "Broker Portal login required for CSV export";
+    }
+  }
+
+  function csvCell(v) {
+    const s = String(v ?? "");
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  function exportFilteredCsv() {
+    if (!isBrokerView()) {
+      if (typeof openLoginModal === "function") openLoginModal();
+      return;
+    }
+    const rows = Array.isArray(FILTERED) ? FILTERED : [];
+    if (!rows.length) return;
+
+    const getAlerts = window.SR_MATCH_ROTOR_ALERTS || (() => []);
+    const getNearby = window.SR_AV_NEARBY || (() => []);
+    const getWedge  = window.SR_AV_BUILD_WEDGE || (() => "");
+
+    let headers = [];
+    let lines = [];
+
+    if (ACTIVE_TAB === "rotor") {
+      headers = [
+        "dossier_id", "operator_name", "street_address", "city", "state", "zip_code",
+        "fleet_tier", "turbine_count", "total_helis", "twin_count",
+        "is_part135", "is_restricted", "restricted_missions", "has_active_fcc",
+        "models", "tail_numbers", "active_ead_ad", "active_saib", "why_now_wedge"
+      ];
+      lines = rows.map(r => {
+        const alerts = getAlerts(r.models);
+        const nearby = getNearby("rotor", r);
+        const mand = alerts.filter(a => a.alert_type !== "SAIB").map(a => `${a.doc_number} (${a.short_title})`).join("; ");
+        const saib = alerts.filter(a => a.alert_type === "SAIB").map(a => `${a.doc_number} (${a.short_title})`).join("; ");
+        const wedge = getWedge("rotor", r, alerts, nearby);
+        return [
+          r.dossier_id, r.operator_name, r.street_address, r.city, r.state, r.zip_code,
+          r.fleet_tier, r.turbine_count, r.total_helis, r.twin_count,
+          r.is_part135 ? "Yes" : "No", r.is_restricted ? "Yes" : "No", r.restricted_missions,
+          r.has_active_fcc ? "Yes" : "No", r.models, r.tail_numbers, mand, saib, wedge
+        ].map(csvCell).join(",");
+      });
+    } else {
+      headers = [
+        "dossier_id", "agency_name", "dba", "cert_no", "address", "city", "state", "postal_code",
+        "mro_tier", "sdr_count", "latest_sdr_date", "has_airframe", "has_powerplant",
+        "has_bilateral", "ratings_summary", "accountable_manager", "am_phone", "am_email",
+        "agency_phone", "agency_email", "why_now_wedge"
+      ];
+      lines = rows.map(r => {
+        const nearby = getNearby("mro", r);
+        const wedge = getWedge("mro", r, [], nearby);
+        return [
+          r.dossier_id, r.agency_name, r.dba, r.cert_no, r.address, r.city, r.state, r.postal_code,
+          r.mro_tier, r.sdr_count, r.latest_sdr_date,
+          r.has_airframe ? "Yes" : "No", r.has_powerplant ? "Yes" : "No",
+          r.has_bilateral ? "Yes" : "No", r.ratings_summary,
+          r.accountable_manager || r.liaison, r.am_phone || r.liaison_phone, r.am_email || r.liaison_email,
+          r.agency_phone, r.agency_email, wedge
+        ].map(csvCell).join(",");
+      });
+    }
+
+    const csv = "\uFEFF" + [headers.join(","), ...lines].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `searsmont-${ACTIVE_TAB === "rotor" ? "rotorcraft" : "part145-mro"}-${todayStamp()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  csvBtn.addEventListener("click", exportFilteredCsv);
+
+  // --- 2. 1-Page Aviation Placement Brief PDF Generator ---
+  function downloadAviationPdf(tab, r) {
+    if (typeof pdfMake === "undefined") {
+      alert("PDF engine is still loading—please try again in a second.");
+      return;
+    }
+
+    const unmasked = isBrokerView();
+    const getAlerts = window.SR_MATCH_ROTOR_ALERTS || (() => []);
+    const getNearby = window.SR_AV_NEARBY || (() => []);
+    const getWedge  = window.SR_AV_BUILD_WEDGE || (() => "");
+
+    const alerts = tab === "rotor" ? getAlerts(r.models) : [];
+    const nearby = getNearby(tab, r);
+    const wedge  = getWedge(tab, r, alerts, nearby);
+
+    const NAVY = "#141D2E";
+    const SLATE = "#1B263B";
+    const TAN = "#B5946B";
+    const OXBLOOD = "#8C2D33";
+    const INK = "#1E293B";
+    const MUTED = "#64748B";
+    const BORDER = "#CBD5E1";
+
+    const isRotor = tab === "rotor";
+    const entityTitle = unmasked
+      ? txt(isRotor ? r.operator_name : r.agency_name, r.dossier_id)
+      : `${txt(r.dossier_id)} — Masked Public Preview`;
+    const locationLine = unmasked
+      ? [isRotor ? r.street_address : r.address, r.city, r.state, isRotor ? r.zip_code : r.postal_code].filter(Boolean).join(", ")
+      : `${txt(r.state)} • Sign in to Broker Portal to unmask entity name, address & contacts`;
+
+    const kpiCols = isRotor
+      ? [
+          { k: "TURBINES / TOTAL", v: `${Number(r.turbine_count || 0)} / ${Number(r.total_helis || 0)}` },
+          { k: "TWIN-TURBINE", v: String(Number(r.twin_count || 0)) },
+          { k: "OPERATING CERT", v: r.is_part135 ? "Part 135" : (r.is_restricted ? "Restricted / SPM" : "Part 91 / Utility") },
+          { k: "FCC PART 87", v: r.has_active_fcc ? "Active Station" : "None Matched" }
+        ]
+      : [
+          { k: "MRO TIER", v: txt(r.mro_tier, "Part 145") },
+          { k: "2024–26 SDRs", v: `${Number(r.sdr_count || 0)}${r.latest_sdr_date ? ` (${r.latest_sdr_date})` : ""}` },
+          { k: "A + P RATINGS", v: (r.has_airframe && r.has_powerplant) ? "Airframe + Powerplant" : (r.has_airframe ? "Airframe" : (r.has_powerplant ? "Powerplant" : "Specialty")) },
+          { k: "BILATERAL", v: r.has_bilateral ? "EASA / TCCA" : "FAA Domestic" }
+        ];
+
+    const content = [
+      // Institutional Header Band
+      {
+        table: {
+          widths: ["*", "auto"],
+          body: [[
+            {
+              stack: [
+                { text: "SEARSMONT RISK", color: "#D5B893", fontSize: 10, bold: true, characterSpacing: 2 },
+                { text: isRotor ? "U.S. ROTORCRAFT EXPOSURE & PLACEMENT BRIEF" : "FAA PART 145 MRO EXPOSURE & PLACEMENT BRIEF", color: "#FFFFFF", fontSize: 14, bold: true, margin: [0, 3, 0, 0] }
+              ],
+              fillColor: NAVY, margin: [12, 10, 8, 10]
+            },
+            {
+              stack: [
+                { text: `DOSSIER ${txt(r.dossier_id)}`, color: "#D5B893", fontSize: 10, bold: true, alignment: "right" },
+                { text: `Generated ${todayStamp()}`, color: "#94A3B8", fontSize: 8.5, alignment: "right", margin: [0, 4, 0, 0] }
+              ],
+              fillColor: NAVY, margin: [8, 10, 12, 10]
+            }
+          ]]
+        },
+        layout: "noBorders",
+        margin: [0, 0, 0, 10]
+      },
+
+      // Account Identity Block
+      {
+        columns: [
+          {
+            width: "*",
+            stack: [
+              { text: entityTitle, fontSize: 14, bold: true, color: NAVY },
+              { text: locationLine, fontSize: 9, color: MUTED, margin: [0, 2, 0, 0] }
+            ]
+          },
+          {
+            width: "auto",
+            stack: [
+              {
+                text: isRotor ? txt(r.fleet_tier, "Rotorcraft Fleet").toUpperCase() : (unmasked && r.cert_no ? `FAA CERT # ${r.cert_no}` : "PART 145 MRO"),
+                fontSize: 8.5, bold: true, color: OXBLOOD, alignment: "right"
+              },
+              { text: `State: ${txt(r.state)}`, fontSize: 8.5, color: MUTED, alignment: "right", margin: [0, 2, 0, 0] }
+            ]
+          }
+        ],
+        margin: [0, 0, 0, 10]
+      },
+
+      // 4-Cell Telemetry Strip
+      {
+        table: {
+          widths: ["*", "*", "*", "*"],
+          body: [
+            kpiCols.map(c => ({
+              stack: [
+                { text: c.k, fontSize: 7.5, bold: true, color: MUTED, characterSpacing: 0.5 },
+                { text: c.v, fontSize: 10.5, bold: true, color: NAVY, margin: [0, 3, 0, 0] }
+              ],
+              fillColor: "#F8FAFC", margin: [8, 7, 8, 7]
+            }))
+          ]
+        },
+        layout: {
+          hLineColor: () => BORDER, vLineColor: () => BORDER,
+          hLineWidth: () => 0.6, vLineWidth: () => 0.6
+        },
+        margin: [0, 0, 0, 12]
+      },
+
+      // "Why Now:" Underwriting Wedge Box
+      {
+        table: {
+          widths: ["*"],
+          body: [[{
+            stack: [
+              { text: '"WHY NOW:" UNDERWRITING CONVERSATION WEDGE', fontSize: 8, bold: true, color: TAN, characterSpacing: 1 },
+              { text: wedge, fontSize: 9.5, color: INK, lineHeight: 1.35, margin: [0, 4, 0, 0] }
+            ],
+            fillColor: "#FAF7F2", margin: [10, 8, 10, 8]
+          }]]
+        },
+        layout: {
+          hLineColor: () => "#E5D5BE",
+          vLineColor: (i) => (i === 0 ? TAN : "#E5D5BE"),
+          hLineWidth: () => 0.6,
+          vLineWidth: (i) => (i === 0 ? 3 : 0.6)
+        },
+        margin: [0, 0, 0, 12]
+      }
+    ];
+
+    if (isRotor) {
+      // Fleet & Tail Numbers
+      content.push(
+        { text: "FLEET SCHEDULE & AIRFRAME PROFILE", fontSize: 8.5, bold: true, color: SLATE, characterSpacing: 0.8, margin: [0, 0, 0, 4] },
+        {
+          table: {
+            widths: [110, "*"],
+            body: [
+              [{ text: "Airframe Models", bold: true, fontSize: 8.5, color: MUTED }, { text: txt(r.models), fontSize: 8.5, color: INK }],
+              ...(unmasked && r.tail_numbers ? [[{ text: "FAA Tail Numbers", bold: true, fontSize: 8.5, color: MUTED }, { text: txt(r.tail_numbers), fontSize: 8.5, color: INK }]] : []),
+              [{ text: "Mission Triggers", bold: true, fontSize: 8.5, color: MUTED }, {
+                text: [
+                  r.is_part135 ? "Part 135 Commercial Charter" : null,
+                  r.is_restricted ? `Restricted / SPM (${txt(r.restricted_missions, "Special Purpose")})` : null,
+                  r.has_active_fcc ? "Active FCC Part 87 Ground Station" : null
+                ].filter(Boolean).join(" • ") || "Commercial Utility / Part 91",
+                fontSize: 8.5, color: INK
+              }]
+            ]
+          },
+          layout: { hLineColor: () => "#E2E8F0", vLineWidth: () => 0, paddingTop: () => 4, paddingBottom: () => 4 },
+          margin: [0, 0, 0, 11]
+        }
+      );
+
+      // Matched FAA EADs / ADs / SAIBs
+      content.push({ text: "MATCHED FAA DIRECTIVES (EAD / AD) & SAIB ADVISORIES", fontSize: 8.5, bold: true, color: SLATE, characterSpacing: 0.8, margin: [0, 0, 0, 4] });
+      if (alerts.length) {
+        content.push({
+          table: {
+            headerRows: 1,
+            widths: [78, 36, 56, "*"],
+            body: [
+              [
+                { text: "DOC #", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE },
+                { text: "TYPE", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE },
+                { text: "EFFECTIVE", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE },
+                { text: "TITLE & UNDERWRITING IMPACT", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE }
+              ],
+              ...alerts.slice(0, 6).map(a => [
+                { text: txt(a.doc_number), bold: true, fontSize: 8, color: a.alert_type === "EAD" ? OXBLOOD : NAVY },
+                { text: txt(a.alert_type), bold: true, fontSize: 8, color: a.alert_type === "EAD" ? OXBLOOD : (a.alert_type === "AD" ? "#B45309" : MUTED) },
+                { text: txt(a.effective_date), fontSize: 8, color: MUTED },
+                {
+                  stack: [
+                    { text: txt(a.short_title), bold: true, fontSize: 8, color: INK },
+                    { text: txt(a.underwriting_note, ""), fontSize: 7.5, color: MUTED, margin: [0, 1, 0, 0] }
+                  ]
+                }
+              ])
+            ]
+          },
+          layout: { hLineColor: () => "#E2E8F0", vLineWidth: () => 0, paddingTop: () => 4, paddingBottom: () => 4 },
+          margin: [0, 0, 0, 11]
+        });
+      } else {
+        content.push({ text: "No tracked EAD, AD, or SAIB matches on listed airframe models.", fontSize: 8.5, color: MUTED, margin: [0, 0, 0, 11] });
+      }
+
+      // Nearby Part 145 MRO Cross-Link
+      content.push({ text: `IN-STATE PART 145 MRO CROSS-LINK (${txt(r.state)})`, fontSize: 8.5, bold: true, color: SLATE, characterSpacing: 0.8, margin: [0, 0, 0, 4] });
+      if (nearby.length) {
+        content.push({
+          table: {
+            headerRows: 1,
+            widths: ["*", 85, 85, 45],
+            body: [
+              [
+                { text: "REPAIR STATION", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE },
+                { text: "LOCATION", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE },
+                { text: "RATINGS", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE },
+                { text: "SDRs", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE }
+              ],
+              ...nearby.map(({ item: m }) => [
+                { text: unmasked ? txt(m.agency_name, m.dossier_id) : `${txt(m.dossier_id)} (Masked)`, bold: true, fontSize: 8, color: INK },
+                { text: unmasked && m.city ? `${m.city}, ${m.state}` : txt(m.state), fontSize: 8, color: MUTED },
+                { text: (m.has_airframe && m.has_powerplant) ? "Airframe + PP" : (m.has_airframe ? "Airframe" : "Specialty"), fontSize: 8, color: INK },
+                { text: String(Number(m.sdr_count || 0)), fontSize: 8, bold: m.sdr_count > 0, color: m.sdr_count > 0 ? OXBLOOD : MUTED }
+              ])
+            ]
+          },
+          layout: { hLineColor: () => "#E2E8F0", vLineWidth: () => 0, paddingTop: () => 4, paddingBottom: () => 4 }
+        });
+      } else {
+        content.push({ text: `No Part 145 MRO facilities matched in ${txt(r.state)}.`, fontSize: 8.5, color: MUTED });
+      }
+    } else {
+      // Part 145 MRO Scope & Contacts
+      const contactName  = r.accountable_manager || r.liaison || "";
+      const contactPhone = r.am_phone || r.agency_phone || r.liaison_phone || "";
+      const contactEmail = r.am_email || r.agency_email || r.liaison_email || "";
+
+      content.push(
+        { text: "FAA PART 145 CERTIFICATION, RATINGS & CONTACTS", fontSize: 8.5, bold: true, color: SLATE, characterSpacing: 0.8, margin: [0, 0, 0, 4] },
+        {
+          table: {
+            widths: [115, "*"],
+            body: [
+              ...(unmasked && r.dba && r.dba !== r.agency_name ? [[{ text: "DBA / Trade Name", bold: true, fontSize: 8.5, color: MUTED }, { text: txt(r.dba), fontSize: 8.5, color: INK }]] : []),
+              [{ text: "FAA Ratings Scope", bold: true, fontSize: 8.5, color: MUTED }, { text: txt(r.ratings_summary), fontSize: 8.5, color: INK }],
+              [{ text: "Accountable Manager", bold: true, fontSize: 8.5, color: MUTED }, { text: unmasked ? txt(contactName, "On File") : "Masked (Broker Portal Required)", fontSize: 8.5, color: INK }],
+              ...(unmasked ? [[{ text: "Direct Phone / Email", bold: true, fontSize: 8.5, color: MUTED }, { text: [contactPhone, contactEmail].filter(Boolean).join("  •  ") || "—", fontSize: 8.5, color: INK }]] : [])
+            ]
+          },
+          layout: { hLineColor: () => "#E2E8F0", vLineWidth: () => 0, paddingTop: () => 4, paddingBottom: () => 4 },
+          margin: [0, 0, 0, 12]
+        }
+      );
+
+      // Nearby Turbine Rotorcraft Fleets
+      content.push({ text: `IN-STATE TURBINE ROTORCRAFT CROSS-LINK (${txt(r.state)})`, fontSize: 8.5, bold: true, color: SLATE, characterSpacing: 0.8, margin: [0, 0, 0, 4] });
+      if (nearby.length) {
+        content.push({
+          table: {
+            headerRows: 1,
+            widths: ["*", 85, 60, 75],
+            body: [
+              [
+                { text: "OPERATOR", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE },
+                { text: "LOCATION", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE },
+                { text: "TURBINES", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE },
+                { text: "OPS PROFILE", bold: true, fontSize: 7.5, color: "#FFFFFF", fillColor: SLATE }
+              ],
+              ...nearby.map(({ item: op }) => [
+                { text: unmasked ? txt(op.operator_name, op.dossier_id) : `${txt(op.dossier_id)} (Masked)`, bold: true, fontSize: 8, color: INK },
+                { text: unmasked && op.city ? `${op.city}, ${op.state}` : txt(op.state), fontSize: 8, color: MUTED },
+                { text: `${Number(op.turbine_count || 0)} / ${Number(op.total_helis || 0)}`, fontSize: 8, bold: true, color: NAVY },
+                { text: op.is_part135 ? "Part 135" : (op.is_restricted ? "Restricted" : "Utility"), fontSize: 8, color: INK }
+              ])
+            ]
+          },
+          layout: { hLineColor: () => "#E2E8F0", vLineWidth: () => 0, paddingTop: () => 4, paddingBottom: () => 4 }
+        });
+      } else {
+        content.push({ text: `No turbine rotorcraft fleets matched in ${txt(r.state)}.`, fontSize: 8.5, color: MUTED });
+      }
+    }
+
+    const docDef = {
+      pageSize: "LETTER",
+      pageMargins: [36, 32, 36, 42],
+      content,
+      footer: () => ({
+        columns: [
+          { text: "Searsmont Risk • aviation.searsmontrisk.com • FAA Registry / Part 135 / Part 145 / SDR / EAD-AD-SAIB Telemetry", fontSize: 7.5, color: MUTED },
+          { text: "CONFIDENTIAL — BROKER USE ONLY", fontSize: 7.5, bold: true, color: TAN, alignment: "right" }
+        ],
+        margin: [36, 10, 36, 0]
+      })
+    };
+
+    const safeId = String(r.dossier_id || "brief").replace(/[^a-zA-Z0-9_-]/g, "");
+    pdfMake.createPdf(docDef).download(`Searsmont-Aviation-Brief-${safeId}.pdf`);
+  }
+
+  // --- 3. Replace "Copy Call Brief" with "Download Placement Brief PDF" on Drawer Open ---
+  document.addEventListener("sr:av-drawer-open", e => {
+    const { tab, row, detailTr } = e.detail || {};
+    if (!detailTr || !row) return;
+
+    const actions = detailTr.querySelector("#srAvDrawerActions");
+    if (!actions) return;
+
+    const oldCopy = actions.querySelector("#srAvCopyBriefBtn");
+    if (oldCopy) oldCopy.remove();
+
+    if (!actions.querySelector("#srAvPdfBtn")) {
+      const pdfBtn = document.createElement("button");
+      pdfBtn.type = "button";
+      pdfBtn.id = "srAvPdfBtn";
+      pdfBtn.className = "sr-av-btn-tan";
+      pdfBtn.textContent = "↓ Download Placement Brief PDF";
+      pdfBtn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        downloadAviationPdf(tab, row);
+      });
+      actions.appendChild(pdfBtn);
+    }
+  });
+
+  // --- 4. Auto-Refresh Open Rotorcraft Drawer Once Background MRO Batch Finishes ---
+  let prevMroLoaded = Boolean(typeof MRO_LOADED !== "undefined" && MRO_LOADED);
+  setInterval(() => {
+    const nowLoaded = Boolean(typeof MRO_LOADED !== "undefined" && MRO_LOADED);
+    if (nowLoaded && !prevMroLoaded) {
+      const openDetail = document.querySelector("#tableBody tr.sr-av-detail-row");
+      if (openDetail && openDetail.textContent.includes("Loading nearby Part 145 MROs")) {
+        window.renderTable();
+      }
+    }
+    prevMroLoaded = nowLoaded;
+  }, 350);
+
+  // Keep CSV button count & lock status synced on every filter/tab/auth update
+  const _prevApplyFilters = window.applyFilters;
+  window.applyFilters = function () {
+    _prevApplyFilters();
+    updateCsvButton();
+  };
+
+  const _prevRenderAuthBar = window.renderAuthBar;
+  window.renderAuthBar = function () {
+    _prevRenderAuthBar();
+    updateCsvButton();
+  };
+
+  updateCsvButton();
+})();
+</script>
 </body>
 </html>
