@@ -428,7 +428,7 @@
 <main class="wrap">
   <div class="hero-head">
     <div>
-      <h1 id="heroTitle">U.S. Turbine &amp; Part 135 Rotorcraft <span class="serif-italic">Schedule</span></h1>
+      <h1 id="heroTitle">U.S. Turbine &amp; Part 135 Rotorcraft <span class="serif-italic">Index</span></h1>
       <p class="sub" id="heroSub">
         50-state mid-market commercial helicopter fleets (1–15 airframes) cross-matched across FAA Civil Aviation Registry, Part 135 certificates, Restricted/SPM missions (14 CFR 21.25), and active FCC Part 87 licenses. Entities masked for broker exclusivity.
       </p>
@@ -776,7 +776,7 @@ function switchTab(tab) {
   document.getElementById("searchInput").value = "";
 
   if (tab === "rotor") {
-    document.getElementById("heroTitle").innerHTML = `U.S. Turbine &amp; Part 135 Rotorcraft <span class="serif-italic">Schedule</span>`;
+    document.getElementById("heroTitle").innerHTML = `U.S. Turbine &amp; Part 135 Rotorcraft <span class="serif-italic">Index</span>`;
     document.getElementById("heroSub").textContent = unmasked
       ? "BROKER PORTAL ACTIVE — Full unmasked operator entities, physical addresses, tail numbers, and live FAA/FCC Part 87 ground station matches."
       : "50-state mid-market commercial helicopter fleets (1–15 airframes) cross-matched across FAA Civil Aviation Registry, Part 135 certificates, Restricted/SPM missions (14 CFR 21.25), and active FCC Part 87 licenses. Entities masked for broker exclusivity.";
@@ -794,7 +794,7 @@ function switchTab(tab) {
       </tr>`;
     populateStateDropdown(ROTOR_ROWS);
   } else {
-    document.getElementById("heroTitle").innerHTML = `U.S. FAA Part 145 MRO &amp; Repair Station <span class="serif-italic">Schedule</span>`;
+    document.getElementById("heroTitle").innerHTML = `U.S. FAA Part 145 MRO &amp; Repair Station <span class="serif-italic">Index</span>`;
     document.getElementById("heroSub").textContent = unmasked
       ? "BROKER PORTAL ACTIVE — Full unmasked Part 145 repair stations, FAA certificate numbers, physical addresses, and Accountable Manager / Liaison contacts."
       : "50-state FAA Part 145 certificated repair stations cross-matched against 2024–2026 FAA Service Difficulty Reports (SDRs) and EASA/TCCA bilateral agreements. Facility names and Accountable Manager contacts masked for broker exclusivity.";
@@ -2839,7 +2839,7 @@ function changePage(delta) {
   // 2. Replace "Schedule" with "Index" on initial load & every tab switch
   function updateHeroWord() {
     const h1 = document.getElementById("heroTitle");
-    if (h1) h1.innerHTML = h1.innerHTML.replace(/>Schedule<\/span>/i, `>${HEADLINE_WORD}</span>`);
+    if (h1) h1.innerHTML = h1.innerHTML.replace(/>Index<\/span>/i, `>${HEADLINE_WORD}</span>`);
   }
 
   const _prevSwitchTab = window.switchTab;
