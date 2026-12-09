@@ -1444,5 +1444,193 @@ function changePage(delta) {
   });
 })();
 </script>
+<script>
+// === SEARSMONT AVIATION STICKY HEADER & 25-ROW PAGINATION MODULE ===
+(function initAviationStickyAndPagination() {
+  let perPage = 25;
+  let curPage = 0;
+
+  const st = document.createElement("style");
+  st.textContent = `
+    /* Allow viewport-level sticky table headers on desktop; bounded scroll on narrow screens */
+    @media (min-width: 1024px) {
+      .table-shell, .table-scroll { overflow: visible !important; }
+    }
+    @media (max-width: 1023px) {
+      .table-shell { overflow: hidden !important; }
+      .table-scroll { overflow: auto !important; max-height: 72vh; }
+      thead th { top: 0 !important; }
+    }
+
+    table {
+      border-collapse: separate !important;
+      border-spacing: 0 !important;
+    }
+    thead th {
+      position: -webkit-sticky !important;
+      position: sticky !important;
+      top: var(--sr-topbar-h, 64px);
+      z-index: 30 !important;
+      background: #1B263B !important;
+      color: #D5B893 !important;
+      border-bottom: 1px solid rgba(213, 184, 147, 0.32) !important;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Compact Top & Bottom Pager Bars */
+    .sr-av-pager {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; padding: 10px 16px;
+      background: #1B263B; font-family: 'IBM Plex Mono', monospace;
+      font-size: 11.5px; color: #94A3B8;
+    }
+    #srAvTopPager {
+      border-top: 1px solid rgba(97, 120, 145, 0.25);
+      border-bottom: 1px solid rgba(97, 120, 145, 0.28);
+    }
+    .pager {
+      padding: 0 !important;
+      display: block !important;
+      border-radius: 0 0 14px 14px;
+      overflow: hidden;
+    }
+    .sr-av-pg-controls {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .sr-av-pg-btn {
+      background: #141D2E; color: #F1F5F9; border: 1px solid rgba(97, 120, 145, 0.45);
+      border-radius: 6px; padding: 5px 11px; font-size: 11px; font-weight: 600;
+      font-family: 'IBM Plex Mono', monospace; cursor: pointer; transition: all 0.15s;
+    }
+    .sr-av-pg-btn:hover:not(:disabled) { border-color: #D5B893; color: #D5B893; }
+    .sr-av-pg-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .sr-av-pg-status {
+      color: #D5B893; font-weight: 600; padding: 0 6px;
+    }
+    .sr-av-pg-size {
+      background: #141D2E !important; color: #F1F5F9 !important;
+      border: 1px solid rgba(97, 120, 145, 0.45) !important;
+      border-radius: 6px !important; padding: 5px 8px !important;
+      font-size: 11px !important; font-family: 'IBM Plex Mono', monospace !important;
+      margin-left: 4px; cursor: pointer;
+    }
+  `;
+  document.head.appendChild(st);
+
+  // Dynamically pin thead right underneath the sticky .topbar regardless of screen wrap
+  function syncTopbarHeight() {
+    const bar = document.querySelector(".topbar");
+    if (bar) {
+      document.documentElement.style.setProperty("--sr-topbar-h", `${bar.offsetHeight}px`);
+    }
+  }
+  syncTopbarHeight();
+  window.addEventListener("resize", syncTopbarHeight);
+  if (typeof ResizeObserver !== "undefined") {
+    const bar = document.querySelector(".topbar");
+    if (bar) new ResizeObserver(syncTopbarHeight).observe(bar);
+  }
+
+  // Mount Top Pager directly above .table-scroll
+  const tableScroll = document.querySelector(".table-scroll");
+  const topPager = document.createElement("div");
+  topPager.id = "srAvTopPager";
+  topPager.className = "sr-av-pager";
+  if (tableScroll && tableScroll.parentNode) {
+    tableScroll.parentNode.insertBefore(topPager, tableScroll);
+  }
+
+  const bottomPagerWrap = document.querySelector(".pager");
+
+  function goToPage(nextPage, scrollToTable) {
+    const totalPages = Math.max(1, Math.ceil(FILTERED.length / perPage));
+    curPage = Math.max(0, Math.min(nextPage, totalPages - 1));
+    PAGE = curPage;
+    window.renderTable();
+
+    if (scrollToTable && topPager) {
+      const topbarH = document.querySelector(".topbar")?.offsetHeight || 64;
+      const y = topPager.getBoundingClientRect().top + window.scrollY - topbarH - 8;
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+    }
+  }
+
+  function renderPagerMarkup(container, total, start, end, totalPages, isBottom) {
+    if (!container) return;
+    const summary = total
+      ? `Showing <strong style="color:#F1F5F9;">${(start + 1).toLocaleString()}–${end.toLocaleString()}</strong> of <strong style="color:#F1F5F9;">${total.toLocaleString()}</strong>`
+      : `Showing 0 of 0`;
+
+    container.innerHTML = `
+      <div class="${isBottom ? "sr-av-pager" : ""}" style="${isBottom ? "" : "display:contents;"}">
+        <span>${summary}</span>
+        <div class="sr-av-pg-controls">
+          <button type="button" class="sr-av-pg-btn" data-act="first" ${curPage <= 0 ? "disabled" : ""}>«</button>
+          <button type="button" class="sr-av-pg-btn" data-act="prev" ${curPage <= 0 ? "disabled" : ""}>← Prev</button>
+          <span class="sr-av-pg-status">Page ${(curPage + 1).toLocaleString()} / ${totalPages.toLocaleString()}</span>
+          <button type="button" class="sr-av-pg-btn" data-act="next" ${curPage >= totalPages - 1 ? "disabled" : ""}>Next →</button>
+          <button type="button" class="sr-av-pg-btn" data-act="last" ${curPage >= totalPages - 1 ? "disabled" : ""}>»</button>
+          <select class="sr-av-pg-size" title="Rows per page">
+            <option value="20" ${perPage === 20 ? "selected" : ""}>20 / pg</option>
+            <option value="25" ${perPage === 25 ? "selected" : ""}>25 / pg</option>
+            <option value="50" ${perPage === 50 ? "selected" : ""}>50 / pg</option>
+          </select>
+        </div>
+      </div>
+    `;
+
+    container.querySelector('[data-act="first"]')?.addEventListener("click", () => goToPage(0, isBottom));
+    container.querySelector('[data-act="prev"]')?.addEventListener("click", () => goToPage(curPage - 1, isBottom));
+    container.querySelector('[data-act="next"]')?.addEventListener("click", () => goToPage(curPage + 1, isBottom));
+    container.querySelector('[data-act="last"]')?.addEventListener("click", () => goToPage(totalPages - 1, isBottom));
+    container.querySelector(".sr-av-pg-size")?.addEventListener("change", e => {
+      perPage = Number(e.target.value) || 25;
+      goToPage(0, false);
+    });
+  }
+
+  // Wrap applyFilters() so filter/tab/state changes reset cleanly to Page 1
+  const _prevApplyFilters = window.applyFilters;
+  window.applyFilters = function () {
+    curPage = 0;
+    _prevApplyFilters();
+  };
+
+  // Override changePage() to route through the new 25-row pager
+  window.changePage = function (delta) {
+    goToPage(curPage + delta, true);
+  };
+
+  // Wrap renderTable() to feed only the active 25-row slice into the existing Rotor/MRO renderer
+  const _origRenderTable = window.renderTable;
+  window.renderTable = function () {
+    const fullRows = FILTERED;
+    const total = fullRows.length;
+    const totalPages = Math.max(1, Math.ceil(total / perPage));
+    if (curPage >= totalPages) curPage = totalPages - 1;
+    if (curPage < 0) curPage = 0;
+
+    const start = curPage * perPage;
+    const end = Math.min(start + perPage, total);
+    const slice = fullRows.slice(start, end);
+
+    FILTERED = slice;
+    PAGE = 0;
+    try {
+      _origRenderTable();
+    } finally {
+      FILTERED = fullRows;
+      PAGE = curPage;
+    }
+
+    renderPagerMarkup(topPager, total, start, end, totalPages, false);
+    renderPagerMarkup(bottomPagerWrap, total, start, end, totalPages, true);
+  };
+
+  if (Array.isArray(FILTERED) && FILTERED.length) {
+    window.renderTable();
+  }
+})();
+</script>
 </body>
 </html>
