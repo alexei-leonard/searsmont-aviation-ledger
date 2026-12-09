@@ -1632,5 +1632,709 @@ function changePage(delta) {
   }
 })();
 </script>
+<script>
+// === SEARSMONT AVIATION STEP 3: EAD/AD/SAIB BADGES, PRE-BIND PANEL & MRO CROSS-LINK ===
+(function initAviationPreBindAndAlerts() {
+  let ALERTS = [];
+  let EXPANDED_ID = null;
+  const ALERT_FLAGS = { mandatory: false, saib: false };
+
+  const st = document.createElement("style");
+  st.textContent = `
+    #tableBody tr.sr-av-row { cursor: pointer; transition: background 0.14s ease; }
+    #tableBody tr.sr-av-row.sr-open { background: rgba(213, 184, 147, 0.08) !important; }
+    .sr-av-caret {
+      display: inline-block; width: 14px; color: #D5B893; font-size: 11px;
+      margin-right: 4px; transition: transform 0.15s ease; user-select: none;
+    }
+    tr.sr-open .sr-av-caret { transform: rotate(90deg); }
+
+    /* Airframe Regulatory Badges (EAD / AD / SAIB) */
+    .sr-alert-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .badge.b-ead {
+      background: rgba(140, 45, 51, 0.55) !important; color: #FCA5A5 !important;
+      border: 1px solid rgba(239, 68, 68, 0.5) !important; font-weight: 600;
+    }
+    .badge.b-ad {
+      background: rgba(158, 83, 26, 0.42) !important; color: #FCD34D !important;
+      border: 1px solid rgba(245, 158, 11, 0.42) !important;
+    }
+    .badge.b-saib {
+      background: rgba(97, 120, 145, 0.28) !important; color: #D5B893 !important;
+      border: 1px solid rgba(213, 184, 147, 0.32) !important;
+    }
+
+    /* Expanded Pre-Bind Risk Analysis Drawer */
+    tr.sr-av-detail-row:hover { background: transparent !important; }
+    tr.sr-av-detail-row td {
+      padding: 0 14px 16px !important;
+      background: #141D2E !important;
+      border-bottom: 1px solid rgba(213, 184, 147, 0.3) !important;
+    }
+    .sr-av-panel {
+      background: #1B263B; border: 1px solid rgba(213, 184, 147, 0.32);
+      border-left: 3px solid #D5B893; border-radius: 8px;
+      padding: 16px 18px; margin-top: 4px;
+    }
+    .sr-av-head {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .sr-av-title {
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase; color: #D5B893;
+    }
+    .sr-av-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sr-av-tier-badge {
+      font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 600;
+      padding: 3px 9px; border-radius: 4px;
+      background: rgba(213, 184, 147, 0.14); color: #D5B893;
+      border: 1px solid rgba(213, 184, 147, 0.35);
+    }
+    .sr-av-tier-badge.high {
+      background: rgba(140, 45, 51, 0.45); color: #FCA5A5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+    .sr-av-trig-badge {
+      font-family: 'IBM Plex Mono', monospace; font-size: 10.5px;
+      padding: 3px 9px; border-radius: 4px;
+      background: #141D2E; color: #CBD5E1; border: 1px solid rgba(97, 120, 145, 0.4);
+    }
+
+    .sr-av-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px;
+    }
+    @media (max-width: 980px) { .sr-av-grid { grid-template-columns: 1fr; } }
+    .sr-av-box {
+      background: #141D2E; border: 1px solid rgba(97, 120, 145, 0.28);
+      border-radius: 6px; padding: 12px 14px;
+    }
+    .sr-av-box-h {
+      font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: #D5B893;
+      margin-bottom: 9px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .sr-av-kv {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px;
+    }
+    .sr-av-k {
+      font-family: 'IBM Plex Mono', monospace; font-size: 9.5px;
+      text-transform: uppercase; color: #64748B; letter-spacing: 0.04em;
+    }
+    .sr-av-v { font-size: 13px; font-weight: 600; color: #F1F5F9; margin-top: 2px; }
+    .sr-av-v.accent { color: #D5B893; }
+    .sr-av-v.danger { color: #FCA5A5; }
+
+    .sr-alert-list { display: flex; flex-direction: column; gap: 7px; max-height: 148px; overflow-y: auto; }
+    .sr-alert-item {
+      border-left: 2px solid #617891; padding-left: 8px; font-size: 11.5px; line-height: 1.4;
+    }
+    .sr-alert-item.EAD { border-left-color: #EF4444; }
+    .sr-alert-item.AD { border-left-color: #F59E0B; }
+    .sr-alert-item.SAIB { border-left-color: #D5B893; }
+    .sr-alert-doc { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 600; color: #F1F5F9; }
+    .sr-alert-sub { color: #94A3B8; font-size: 11px; }
+
+    .sr-xlink-list { display: flex; flex-direction: column; gap: 7px; }
+    .sr-xlink-item {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      padding: 6px 8px; border-radius: 5px; background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(97, 120, 145, 0.22);
+    }
+    .sr-xlink-name { font-size: 11.5px; font-weight: 600; color: #F1F5F9; line-height: 1.3; }
+    .sr-xlink-sub { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #94A3B8; margin-top: 2px; }
+    .sr-xlink-jump {
+      flex-shrink: 0; background: transparent; color: #D5B893;
+      border: 1px solid rgba(213, 184, 147, 0.4); border-radius: 4px;
+      padding: 3px 7px; font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .sr-xlink-jump:hover { background: rgba(213, 184, 147, 0.16); border-color: #D5B893; }
+
+    .sr-av-wedge {
+      background: #141D2E; border: 1px solid rgba(213, 184, 147, 0.26);
+      border-radius: 6px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    .sr-av-wedge-h {
+      font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 600;
+      letter-spacing: 0.08em; color: #D5B893; text-transform: uppercase; margin-bottom: 6px;
+    }
+    .sr-av-wedge-body { font-size: 13px; line-height: 1.55; color: #E2E8F0; }
+
+    .sr-av-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+    }
+    .sr-av-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sr-av-chip {
+      font-family: 'IBM Plex Mono', monospace; font-size: 10.5px;
+      padding: 4px 8px; border-radius: 4px; background: #141D2E;
+      color: #CBD5E1; border: 1px solid rgba(97, 120, 145, 0.38);
+    }
+    .sr-av-actions { display: flex; align-items: center; gap: 8px; }
+    .sr-av-btn-tan {
+      background: #D5B893; color: #141D2E; border: 1px solid #D5B893;
+      border-radius: 6px; padding: 7px 13px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .sr-av-btn-tan:hover { background: #E5C9A3; }
+    .sr-av-btn-outline {
+      background: #141D2E; color: #D5B893; border: 1px solid rgba(213, 184, 147, 0.45);
+      border-radius: 6px; padding: 7px 13px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .sr-av-btn-outline:hover { background: rgba(213, 184, 147, 0.14); border-color: #D5B893; }
+  `;
+  document.head.appendChild(st);
+
+  function escHtml(v) {
+    return String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function escRx(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  // Match FAA EADs, ADs & SAIBs against an operator's airframe models string
+  function matchRotorAlerts(modelsStr) {
+    if (!modelsStr || !ALERTS.length) return [];
+    const hay = String(modelsStr).toUpperCase();
+    const matched = [];
+    for (const a of ALERTS) {
+      const pats = Array.isArray(a.model_patterns) ? a.model_patterns : [];
+      const hit = pats.some(p => {
+        const up = String(p).toUpperCase().trim();
+        if (!up) return false;
+        const endBoundary = /[0-9]$/.test(up) ? "(?=$|[^0-9])" : "";
+        return new RegExp(`(?:^|[^0-9A-Z])${escRx(up)}${endBoundary}`).test(hay);
+      });
+      if (hit) matched.push(a);
+    }
+    const order = { EAD: 0, AD: 1, SAIB: 2 };
+    matched.sort((a, b) => (order[a.alert_type] - order[b.alert_type]) || String(b.effective_date).localeCompare(String(a.effective_date)));
+    return matched;
+  }
+
+  // Cross-link nearby Part 145 MROs (for Rotorcraft rows) or nearby Turbine Operators (for MRO rows)
+  function getNearbyLinks(tab, row) {
+    const stCode = (row.state || "").toUpperCase();
+    const city = (row.city || "").trim().toUpperCase();
+    if (!stCode) return [];
+
+    if (tab === "rotor") {
+      return (MRO_ROWS || [])
+        .filter(m => (m.state || "").toUpperCase() === stCode)
+        .map(m => {
+          const sameCity = city && (m.city || "").trim().toUpperCase() === city ? 100 : 0;
+          const afpp = (m.has_airframe && m.has_powerplant) ? 40 : (m.has_airframe || m.has_powerplant ? 15 : 0);
+          const sdr = Math.min(30, Number(m.sdr_count || 0) * 5);
+          const bilat = m.has_bilateral ? 10 : 0;
+          return { item: m, sameCity: sameCity > 0, score: sameCity + afpp + sdr + bilat };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+    } else {
+      return (ROTOR_ROWS || [])
+        .filter(op => (op.state || "").toUpperCase() === stCode)
+        .map(op => {
+          const sameCity = city && (op.city || "").trim().toUpperCase() === city ? 100 : 0;
+          const turb = Math.min(50, Number(op.turbine_count || 0) * 4);
+          const p135 = op.is_part135 ? 25 : 0;
+          const spm = op.is_restricted ? 15 : 0;
+          return { item: op, sameCity: sameCity > 0, score: sameCity + turb + p135 + spm };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+    }
+  }
+
+  // Build institutional Pre-Bind "Why now:" narrative (exposed globally for Step 4 PDFs)
+  function buildAviationWedge(tab, r, alerts, nearby) {
+    if (tab === "rotor") {
+      const eads = alerts.filter(a => a.alert_type === "EAD");
+      const ads  = alerts.filter(a => a.alert_type === "AD");
+      const saibs = alerts.filter(a => a.alert_type === "SAIB");
+      const turb = Number(r.turbine_count || 0);
+      const tot  = Number(r.total_helis || 0);
+      const twin = Number(r.twin_count || 0);
+
+      const parts = [];
+      const opsDesc = [
+        r.is_part135 ? "Part 135 commercial charter" : null,
+        r.is_restricted ? `Restricted/SPM (${r.restricted_missions || "Fire/Ag/Utility"})` : null
+      ].filter(Boolean).join(" & ") || "commercial utility rotorcraft";
+
+      parts.push(
+        `Operates ${turb} turbine airframe${turb === 1 ? "" : "s"} (${tot} total${twin > 0 ? `, ${twin} twin-turbine` : ""}) in ${r.state || "U.S."} across ${opsDesc} missions.`
+      );
+
+      if (eads.length) {
+        parts.push(
+          `Fleet carries active FAA Emergency Directive ${eads[0].doc_number} (${eads[0].short_title}), creating immediate AOG and repetitive-inspection compliance scrutiny at hull/liability renewal.`
+        );
+      } else if (ads.length) {
+        parts.push(
+          `Recent mandatory directive ${ads[0].doc_number} (${ads[0].short_title}, eff. ${ads[0].effective_date}) impacts this airframe family—verify logbook compliance and component life-limit reserves ahead of market submission.`
+        );
+      }
+
+      if (r.is_restricted || r.is_part135) {
+        parts.push(
+          `High-severity mission profile${r.has_active_fcc ? " paired with active FCC Part 87 ground-station footprint" : ""} warrants proactive aviation market benchmarking on hull deductibles, non-owned/ground-handling limits, and excess liability attachment.`
+        );
+      } else if (r.has_active_fcc) {
+        parts.push(
+          `Active FCC Part 87 radio license signals dedicated base/dispatch operations—review premises, hangarkeepers, and fleet hull valuation against current replacement cost.`
+        );
+      }
+
+      if (saibs.length) {
+        parts.push(
+          `Consultative angle: reference non-mandatory ${saibs[0].doc_number} (${saibs[0].short_title}) to position safety/avionics risk-control credits.`
+        );
+      }
+      if (nearby.length) {
+        parts.push(
+          `${nearby.length} in-state Part 145 MRO shop${nearby.length === 1 ? "" : "s"} identified for maintenance-vendor validation or cross-referral outreach.`
+        );
+      }
+      return parts.join(" ");
+    } else {
+      const sdrs = Number(r.sdr_count || 0);
+      const afpp = r.has_airframe && r.has_powerplant;
+      const parts = [];
+      parts.push(
+        `FAA Part 145 repair station in ${r.state || "U.S."} (${r.mro_tier || "Certificated MRO"}) holding ${afpp ? "full Airframe + Powerplant" : (r.ratings_summary || "specialty")} ratings.`
+      );
+      if (sdrs > 0) {
+        parts.push(
+          `Logged ${sdrs} FAA Service Difficulty Report${sdrs === 1 ? "" : "s"} in 2024–26 (latest ${r.latest_sdr_date || "recent"})—a direct underwriting focus area for Aviation Products & Completed Operations and Hangarkeepers limits.`
+        );
+      } else {
+        parts.push(
+          `Clean 2024–26 SDR profile creates leverage to remarket Hangarkeepers, Premises Liability, and Tools/Equipment schedules before renewal.`
+        );
+      }
+      if (r.has_bilateral) {
+        parts.push(
+          `EASA/TCCA bilateral certification signals cross-border turbine work and elevated hull-value exposure inside the hangar—confirm per-aircraft and per-occurrence Hangarkeepers caps.`
+        );
+      }
+      if (nearby.length) {
+        parts.push(
+          `Cross-link: ${nearby.length} active ${r.state} turbine rotorcraft fleet${nearby.length === 1 ? "" : "s"} located in-state for mutual broker/operator introductions.`
+        );
+      }
+      return parts.join(" ");
+    }
+  }
+
+  function jumpToCrossLink(targetTab, stateCode, searchQuery) {
+    EXPANDED_ID = null;
+    window.switchTab(targetTab);
+    const sel = document.getElementById("stateFilter");
+    if (sel && stateCode) sel.value = stateCode;
+    const inp = document.getElementById("searchInput");
+    if (inp) inp.value = searchQuery || "";
+    window.applyFilters();
+    const topPager = document.getElementById("srAvTopPager");
+    if (topPager) {
+      const topH = document.querySelector(".topbar")?.offsetHeight || 64;
+      window.scrollTo({ top: Math.max(0, topPager.getBoundingClientRect().top + window.scrollY - topH - 8), behavior: "smooth" });
+    }
+  }
+
+  // Build HTML for expanded Pre-Bind Risk Analysis drawer
+  function buildDetailMarkup(tab, r) {
+    const unmasked = isBrokerView();
+    const alerts = tab === "rotor" ? matchRotorAlerts(r.models) : [];
+    const nearby = getNearbyLinks(tab, r);
+    const wedge = buildAviationWedge(tab, r, alerts, nearby);
+
+    const eads = alerts.filter(a => a.alert_type === "EAD");
+    const ads  = alerts.filter(a => a.alert_type === "AD");
+    const saibs = alerts.filter(a => a.alert_type === "SAIB");
+
+    if (tab === "rotor") {
+      const triggerChips = [];
+      if (r.is_part135) triggerChips.push("Part 135 Charter");
+      if (r.is_restricted) triggerChips.push(`Restricted / ${r.restricted_missions || "SPM"}`);
+      if (r.twin_count > 0) triggerChips.push(`${r.twin_count} Twin-Turbine`);
+      if (r.has_active_fcc) triggerChips.push("FCC Part 87 Active");
+      if (eads.length) triggerChips.push(`${eads.length} Emergency AD`);
+      if (ads.length) triggerChips.push(`${ads.length} Mandatory AD`);
+      if (saibs.length) triggerChips.push(`${saibs.length} SAIB Advisory`);
+
+      const isHigh = eads.length > 0 || r.is_restricted || r.twin_count >= 2;
+      const tierLabel = isHigh
+        ? "HIGH COMPLEXITY • Hull & Excess Focus"
+        : (r.is_part135 ? "COMMERCIAL • Part 135 Fleet" : "UTILITY • Mid-Market Rotorcraft");
+
+      const alertHtml = alerts.length
+        ? `<div class="sr-alert-list">${alerts.map(a => `
+            <div class="sr-alert-item ${escHtml(a.alert_type)}">
+              <div class="sr-alert-doc">${escHtml(a.doc_number)} <span style="color:#64748B; font-weight:400;">• ${escHtml(a.effective_date)}</span></div>
+              <div class="sr-alert-sub">${escHtml(a.short_title)}</div>
+            </div>
+          `).join("")}</div>`
+        : `<div style="color:#64748B; font-size:12px;">No tracked EAD / AD / SAIB matches on listed airframes.</div>`;
+
+      const nearbyHtml = !MRO_LOADED
+        ? `<div style="color:#64748B; font-size:12px;">Loading nearby Part 145 MROs…</div>`
+        : (nearby.length
+          ? `<div class="sr-xlink-list">${nearby.map(({ item: m, sameCity }) => {
+              const title = unmasked ? (m.agency_name || m.dossier_id) : `${m.dossier_id} (${m.state} MRO)`;
+              const sub = [
+                sameCity ? `Same City (${m.city})` : (unmasked && m.city ? `${m.city}, ${m.state}` : m.state),
+                m.has_airframe && m.has_powerplant ? "A+P Rated" : (m.has_airframe ? "Airframe" : "Specialty"),
+                m.sdr_count > 0 ? `${m.sdr_count} SDRs` : "0 SDRs"
+              ].join(" • ");
+              const q = unmasked ? (m.agency_name || m.dossier_id) : m.dossier_id;
+              return `
+                <div class="sr-xlink-item">
+                  <div>
+                    <div class="sr-xlink-name">${escHtml(title)}</div>
+                    <div class="sr-xlink-sub">${escHtml(sub)}</div>
+                  </div>
+                  <button type="button" class="sr-xlink-jump" data-jtab="mro" data-jst="${escHtml(m.state)}" data-jq="${escHtml(q)}">View MRO →</button>
+                </div>`;
+            }).join("")}</div>`
+          : `<div style="color:#64748B; font-size:12px;">No Part 145 MRO facilities indexed in ${escHtml(r.state)}.</div>`);
+
+      return `
+        <div class="sr-av-panel" data-dossier="${escHtml(r.dossier_id)}">
+          <div class="sr-av-head">
+            <div class="sr-av-title">PRE-BIND RISK ANALYSIS — ROTORCRAFT FLEET</div>
+            <div class="sr-av-meta">
+              <span class="sr-av-tier-badge ${isHigh ? "high" : ""}">${escHtml(tierLabel)}</span>
+              <span class="sr-av-trig-badge">${triggerChips.length} Trigger${triggerChips.length === 1 ? "" : "s"} Active</span>
+            </div>
+          </div>
+
+          <div class="sr-av-grid">
+            <div class="sr-av-box">
+              <div class="sr-av-box-h"><span>FLEET &amp; OPERATIONS</span><span>${escHtml(r.state || "")}</span></div>
+              <div class="sr-av-kv">
+                <div><div class="sr-av-k">Turbines / Total</div><div class="sr-av-v accent">${Number(r.turbine_count || 0)} / ${Number(r.total_helis || 0)}</div></div>
+                <div><div class="sr-av-k">Twin-Turbine</div><div class="sr-av-v ${r.twin_count > 0 ? "danger" : ""}">${Number(r.twin_count || 0)}</div></div>
+                <div><div class="sr-av-k">Operating Cert</div><div class="sr-av-v">${r.is_part135 ? "Part 135" : (r.is_restricted ? "Restricted / SPM" : "Part 91 / Utility")}</div></div>
+                <div><div class="sr-av-k">FCC Part 87</div><div class="sr-av-v">${r.has_active_fcc ? "Active Station" : "None Matched"}</div></div>
+              </div>
+              <div style="margin-top:9px; padding-top:8px; border-top:1px solid rgba(97,120,145,0.2); font-size:11px; color:#94A3B8;">
+                <span class="sr-av-k">Airframes: </span>${escHtml(r.models || "—")}
+              </div>
+            </div>
+
+            <div class="sr-av-box">
+              <div class="sr-av-box-h"><span>FAA DIRECTIVES &amp; SAIBS</span><span>${eads.length + ads.length} Mand • ${saibs.length} Adv</span></div>
+              ${alertHtml}
+            </div>
+
+            <div class="sr-av-box">
+              <div class="sr-av-box-h"><span>NEARBY PART 145 MROS</span><span>${escHtml(r.state || "")} Cross-Link</span></div>
+              ${nearbyHtml}
+            </div>
+          </div>
+
+          <div class="sr-av-wedge">
+            <div class="sr-av-wedge-h">"WHY NOW:" UNDERWRITING CONVERSATION WEDGE</div>
+            <div class="sr-av-wedge-body">${escHtml(wedge)}</div>
+          </div>
+
+          <div class="sr-av-foot">
+            <div class="sr-av-chips">
+              ${triggerChips.slice(0, 6).map(c => `<span class="sr-av-chip">${escHtml(c)}</span>`).join("")}
+            </div>
+            <div class="sr-av-actions" id="srAvDrawerActions">
+              <button type="button" class="sr-av-btn-tan" id="srAvCopyBriefBtn">Copy Call Brief</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      const sdrs = Number(r.sdr_count || 0);
+      const triggerChips = [];
+      if (sdrs > 0) triggerChips.push(`Active SDRs (${sdrs})`);
+      if (r.has_airframe && r.has_powerplant) triggerChips.push("Airframe + Powerplant");
+      else if (r.has_airframe) triggerChips.push("Airframe Rated");
+      else if (r.has_powerplant) triggerChips.push("Powerplant Rated");
+      if (r.has_bilateral) triggerChips.push("EASA / TCCA Bilateral");
+      if (r.mro_tier) triggerChips.push(r.mro_tier);
+
+      const isHigh = sdrs >= 3 || (sdrs > 0 && r.has_bilateral);
+      const tierLabel = isHigh ? "ELEVATED EXPOSURE • Products & Hangarkeepers" : "PART 145 • Certificated Repair Station";
+
+      const nearbyHtml = nearby.length
+        ? `<div class="sr-xlink-list">${nearby.map(({ item: op, sameCity }) => {
+            const title = unmasked ? (op.operator_name || op.dossier_id) : `${op.dossier_id} (${op.state} Fleet)`;
+            const sub = [
+              sameCity ? `Same City (${op.city})` : (unmasked && op.city ? `${op.city}, ${op.state}` : op.state),
+              `${op.turbine_count} Turbine${op.turbine_count === 1 ? "" : "s"}`,
+              op.is_part135 ? "Part 135" : (op.is_restricted ? "Restricted" : "Utility")
+            ].join(" • ");
+            const q = unmasked ? (op.operator_name || op.dossier_id) : op.dossier_id;
+            return `
+              <div class="sr-xlink-item">
+                <div>
+                  <div class="sr-xlink-name">${escHtml(title)}</div>
+                  <div class="sr-xlink-sub">${escHtml(sub)}</div>
+                </div>
+                <button type="button" class="sr-xlink-jump" data-jtab="rotor" data-jst="${escHtml(op.state)}" data-jq="${escHtml(q)}">View Fleet →</button>
+              </div>`;
+          }).join("")}</div>`
+        : `<div style="color:#64748B; font-size:12px;">No turbine rotorcraft operators indexed in ${escHtml(r.state)}.</div>`;
+
+      return `
+        <div class="sr-av-panel" data-dossier="${escHtml(r.dossier_id)}">
+          <div class="sr-av-head">
+            <div class="sr-av-title">PRE-BIND RISK ANALYSIS — PART 145 MRO</div>
+            <div class="sr-av-meta">
+              <span class="sr-av-tier-badge ${isHigh ? "high" : ""}">${escHtml(tierLabel)}</span>
+              <span class="sr-av-trig-badge">${triggerChips.length} Trigger${triggerChips.length === 1 ? "" : "s"} Active</span>
+            </div>
+          </div>
+
+          <div class="sr-av-grid">
+            <div class="sr-av-box">
+              <div class="sr-av-box-h"><span>CERTIFICATION &amp; RATINGS</span><span>${escHtml(r.state || "")}</span></div>
+              <div class="sr-av-kv">
+                <div><div class="sr-av-k">MRO Tier</div><div class="sr-av-v accent">${escHtml(r.mro_tier || "Part 145")}</div></div>
+                <div><div class="sr-av-k">Bilateral</div><div class="sr-av-v">${r.has_bilateral ? "EASA / TCCA" : "FAA Domestic"}</div></div>
+                <div><div class="sr-av-k">Airframe + PP</div><div class="sr-av-v">${r.has_airframe && r.has_powerplant ? "Both Rated" : (r.has_airframe ? "Airframe" : (r.has_powerplant ? "Powerplant" : "Specialty"))}</div></div>
+                <div><div class="sr-av-k">FAA Cert #</div><div class="sr-av-v">${unmasked ? escHtml(r.cert_no || "—") : "Masked"}</div></div>
+              </div>
+              <div style="margin-top:9px; padding-top:8px; border-top:1px solid rgba(97,120,145,0.2); font-size:11px; color:#94A3B8;">
+                <span class="sr-av-k">Scope: </span>${escHtml(r.ratings_summary || "—")}
+              </div>
+            </div>
+
+            <div class="sr-av-box">
+              <div class="sr-av-box-h"><span>2024–26 SDR ENFORCEMENT</span><span>FAA SDR</span></div>
+              <div class="sr-av-kv">
+                <div><div class="sr-av-k">Total SDRs</div><div class="sr-av-v ${sdrs > 0 ? "danger" : "accent"}">${sdrs}</div></div>
+                <div><div class="sr-av-k">Latest Filing</div><div class="sr-av-v">${escHtml(r.latest_sdr_date || "None")}</div></div>
+              </div>
+              <div style="margin-top:10px; font-size:11.5px; color:#94A3B8; line-height:1.45;">
+                ${sdrs > 0
+                  ? "Recent Service Difficulty filings elevate underwriting review on Completed Operations, Quality Control logs, and Hangarkeepers deductibles."
+                  : "No 2024–26 SDR submissions on file—favorable loss-control narrative for Hangarkeepers and Premises Liability remarketing."}
+              </div>
+            </div>
+
+            <div class="sr-av-box">
+              <div class="sr-av-box-h"><span>NEARBY TURBINE FLEETS</span><span>${escHtml(r.state || "")} Cross-Link</span></div>
+              ${nearbyHtml}
+            </div>
+          </div>
+
+          <div class="sr-av-wedge">
+            <div class="sr-av-wedge-h">"WHY NOW:" UNDERWRITING CONVERSATION WEDGE</div>
+            <div class="sr-av-wedge-body">${escHtml(wedge)}</div>
+          </div>
+
+          <div class="sr-av-foot">
+            <div class="sr-av-chips">
+              ${triggerChips.slice(0, 6).map(c => `<span class="sr-av-chip">${escHtml(c)}</span>`).join("")}
+            </div>
+            <div class="sr-av-actions" id="srAvDrawerActions">
+              <button type="button" class="sr-av-btn-tan" id="srAvCopyBriefBtn">Copy Call Brief</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function wireDrawerEvents(detailTr, tab, r) {
+    detailTr.querySelectorAll(".sr-xlink-jump").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        jumpToCrossLink(btn.dataset.jtab, btn.dataset.jst, btn.dataset.jq);
+      });
+    });
+
+    const copyBtn = detailTr.querySelector("#srAvCopyBriefBtn");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        const alerts = tab === "rotor" ? matchRotorAlerts(r.models) : [];
+        const nearby = getNearbyLinks(tab, r);
+        const wedge = buildAviationWedge(tab, r, alerts, nearby);
+        const name = isBrokerView()
+          ? (tab === "rotor" ? r.operator_name : r.agency_name) || r.dossier_id
+          : r.dossier_id;
+        const lines = [
+          `SEARSMONT RISK — PRE-BIND RISK ANALYSIS (${tab === "rotor" ? "ROTORCRAFT" : "PART 145 MRO"})`,
+          `Account: ${name} (${r.dossier_id}) • ${r.state || ""}`,
+          tab === "rotor"
+            ? `Fleet: ${r.turbine_count} Turbines / ${r.total_helis} Total (${r.twin_count || 0} Twin) • Models: ${r.models || "—"}`
+            : `MRO Tier: ${r.mro_tier || "—"} • 2024–26 SDRs: ${r.sdr_count || 0} • Ratings: ${r.ratings_summary || "—"}`,
+          alerts.length ? `FAA Alerts: ${alerts.map(a => `${a.doc_number} (${a.short_title})`).join("; ")}` : null,
+          `Why Now: ${wedge}`
+        ].filter(Boolean).join("\n");
+
+        navigator.clipboard.writeText(lines).then(() => {
+          const orig = copyBtn.textContent;
+          copyBtn.textContent = "Copied ✓";
+          setTimeout(() => { copyBtn.textContent = orig; }, 1600);
+        });
+      });
+    }
+  }
+
+  function toggleRowExpansion(tr, row) {
+    const existing = document.querySelector("#tableBody tr.sr-av-detail-row");
+    const wasSame = EXPANDED_ID === row.dossier_id;
+    if (existing) existing.remove();
+    document.querySelectorAll("#tableBody tr.sr-open").forEach(el => el.classList.remove("sr-open"));
+
+    if (wasSame) {
+      EXPANDED_ID = null;
+      return;
+    }
+
+    EXPANDED_ID = row.dossier_id;
+    tr.classList.add("sr-open");
+    const detailTr = document.createElement("tr");
+    detailTr.className = "sr-av-detail-row";
+    detailTr.innerHTML = `<td colspan="7">${buildDetailMarkup(ACTIVE_TAB, row)}</td>`;
+    tr.insertAdjacentElement("afterend", detailTr);
+    wireDrawerEvents(detailTr, ACTIVE_TAB, row);
+    document.dispatchEvent(new CustomEvent("sr:av-drawer-open", { detail: { tab: ACTIVE_TAB, row, detailTr } }));
+  }
+
+  // 1. Add EAD/AD & SAIB filter pills to Rotorcraft tab
+  const _origRenderPills = window.renderPills;
+  window.renderPills = function () {
+    _origRenderPills();
+    if (ACTIVE_TAB !== "rotor") return;
+    const group = document.getElementById("pillGroup");
+    if (!group) return;
+
+    const addBtn = (key, label) => {
+      const b = document.createElement("button");
+      b.className = `pill ${ALERT_FLAGS[key] ? "active" : ""}`;
+      b.textContent = label;
+      b.onclick = () => {
+        ALERT_FLAGS[key] = !ALERT_FLAGS[key];
+        window.renderPills();
+        window.applyFilters();
+      };
+      group.appendChild(b);
+    };
+    addBtn("mandatory", "EAD / AD Active");
+    addBtn("saib", "SAIB Advisory");
+  };
+
+  // 2. Apply EAD/AD & SAIB filters cleanly alongside existing filters
+  const _origApplyFilters = window.applyFilters;
+  window.applyFilters = function () {
+    EXPANDED_ID = null;
+    _origApplyFilters();
+    if (ACTIVE_TAB === "rotor" && (ALERT_FLAGS.mandatory || ALERT_FLAGS.saib)) {
+      FILTERED = FILTERED.filter(r => {
+        const matched = matchRotorAlerts(r.models);
+        if (ALERT_FLAGS.mandatory && !matched.some(a => a.alert_type === "EAD" || a.alert_type === "AD")) return false;
+        if (ALERT_FLAGS.saib && !matched.some(a => a.alert_type === "SAIB")) return false;
+        return true;
+      });
+      renderKpis();
+      window.renderTable();
+    }
+  };
+
+  // 3. Decorate rendered table rows with EAD/AD/SAIB badges + click-to-expand drawer
+  const _origRenderTable = window.renderTable;
+  window.renderTable = function () {
+    _origRenderTable();
+    const tbody = document.getElementById("tableBody");
+    if (!tbody) return;
+
+    const sourceRows = ACTIVE_TAB === "rotor" ? ROTOR_ROWS : MRO_ROWS;
+    const byId = new Map(sourceRows.map(r => [String(r.dossier_id), r]));
+
+    Array.from(tbody.querySelectorAll("tr")).forEach(tr => {
+      const td1 = tr.querySelector("td:first-child");
+      const monoEl = td1?.querySelector(".mono");
+      if (!monoEl) return;
+      const dId = monoEl.textContent.split("·")[0].trim();
+      const row = byId.get(dId);
+      if (!row) return;
+
+      tr.classList.add("sr-av-row");
+
+      // Add subtle expand caret to column 1
+      if (!td1.querySelector(".sr-av-caret")) {
+        const caret = document.createElement("span");
+        caret.className = "sr-av-caret";
+        caret.textContent = "▸";
+        td1.firstElementChild?.prepend(caret);
+      }
+
+      // Layer EAD / AD / SAIB pills onto Airframe Models column (Rotorcraft tab)
+      if (ACTIVE_TAB === "rotor") {
+        const tdModels = tr.querySelector("td:nth-child(5)");
+        const alerts = matchRotorAlerts(row.models);
+        if (tdModels && alerts.length && !tdModels.querySelector(".sr-alert-strip")) {
+          const eads = alerts.filter(a => a.alert_type === "EAD");
+          const ads  = alerts.filter(a => a.alert_type === "AD");
+          const saibs = alerts.filter(a => a.alert_type === "SAIB");
+          const pills = [];
+          if (eads.length) {
+            pills.push(`<span class="badge b-ead" title="${escHtml(eads.map(a => `${a.doc_number}: ${a.short_title}`).join(" | "))}">EAD • ${escHtml(eads.length === 1 ? eads[0].doc_number.replace("EAD ", "") : eads.length + " Active")}</span>`);
+          }
+          if (ads.length) {
+            pills.push(`<span class="badge b-ad" title="${escHtml(ads.map(a => `${a.doc_number}: ${a.short_title}`).join(" | "))}">AD • ${escHtml(ads.length === 1 ? ads[0].doc_number.replace("AD ", "") : ads.length + " Active")}</span>`);
+          }
+          if (saibs.length) {
+            pills.push(`<span class="badge b-saib" title="${escHtml(saibs.map(a => `${a.doc_number}: ${a.short_title}`).join(" | "))}">SAIB Advisory (${saibs.length})</span>`);
+          }
+          const strip = document.createElement("div");
+          strip.className = "sr-alert-strip";
+          strip.innerHTML = pills.join("");
+          tdModels.appendChild(strip);
+        }
+      }
+
+      tr.addEventListener("click", e => {
+        if (e.target.closest("a, button")) return;
+        toggleRowExpansion(tr, row);
+      });
+
+      if (EXPANDED_ID === row.dossier_id) {
+        tr.classList.add("sr-open");
+        const detailTr = document.createElement("tr");
+        detailTr.className = "sr-av-detail-row";
+        detailTr.innerHTML = `<td colspan="7">${buildDetailMarkup(ACTIVE_TAB, row)}</td>`;
+        tr.insertAdjacentElement("afterend", detailTr);
+        wireDrawerEvents(detailTr, ACTIVE_TAB, row);
+        document.dispatchEvent(new CustomEvent("sr:av-drawer-open", { detail: { tab: ACTIVE_TAB, row, detailTr } }));
+      }
+    });
+  };
+
+  // Expose helpers for Step 4 (PDF Dossier & CSV Export)
+  window.SR_MATCH_ROTOR_ALERTS = matchRotorAlerts;
+  window.SR_AV_NEARBY = getNearbyLinks;
+  window.SR_AV_BUILD_WEDGE = buildAviationWedge;
+
+  // Fetch verified FAA alerts once on page boot
+  fetch(`${SUPABASE_BASE}/us_rotorcraft_alerts?select=*&is_active=eq.true&order=effective_date.desc`, {
+    headers: { apikey: API_KEY }
+  })
+    .then(r => (r.ok ? r.json() : []))
+    .then(data => {
+      ALERTS = Array.isArray(data) ? data : [];
+      window.SR_ROTOR_ALERTS = ALERTS;
+      window.renderPills();
+      if (Array.isArray(FILTERED) && FILTERED.length) window.renderTable();
+    })
+    .catch(err => console.error("FAA alert feed error:", err));
+})();
+</script>
 </body>
 </html>
