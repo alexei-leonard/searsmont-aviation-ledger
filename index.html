@@ -1273,6 +1273,45 @@
     return `<div class="af-line" title="${escHtml(rawStr || cleanList.join(", "))}">${html}${more}</div>`;
   }
 
+// --- MRO FAA Ratings Normalizer & 3-Item Table Cap ---
+  function renderRatingsCellHtml(rawStr) {
+    if (!rawStr) return `<span style="color:var(--ink-dim);">—</span>`;
+    const tokens = String(rawStr).split(/,(?![^(]*\))/).map(s => s.trim()).filter(Boolean);
+    const seen = new Set();
+    const clean = [];
+
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i];
+      const ltdMatch = t.match(/^Limited\s*\(([^)]+)\)/i);
+      if (ltdMatch) {
+        const subs = ltdMatch[1].split(",").map(s => s.trim()).filter(Boolean);
+        for (let j = 0; j < subs.length; j++) {
+          const label = subs[j]
+            .replace(/NonDestructiveTst/i, "NDT")
+            .replace(/SpecializedService/i, "Spec. Svc")
+            .replace(/EmergencyEquipment/i, "Emerg. Equip")
+            .replace(/LandingGear/i, "Landing Gear")
+            .replace(/RotorBlades/i, "Rotor Blades");
+          const key = label.toLowerCase();
+          if (!seen.has(key)) { seen.add(key); clean.push(label); }
+        }
+        continue;
+      }
+      const base = t.replace(/\s*\([^)]*\)/g, "").trim();
+      const key = base.toLowerCase();
+      if (base && !seen.has(key)) { seen.add(key); clean.push(base); }
+    }
+
+    if (!clean.length) return `<span style="color:var(--ink-dim);">—</span>`;
+    const shown = clean.slice(0, 3);
+    const extra = clean.length - shown.length;
+    const html = shown.map(m => `<span>${escHtml(m)}</span>`).join(`<span class="af-sep">&middot;</span>`);
+    const more = extra > 0
+      ? `<span class="af-more" title="${escHtml(rawStr)}">+${extra} more</span>`
+      : "";
+    return `<div class="af-line" title="${escHtml(rawStr)}">${html}${more}</div>`;
+  }
+  
   // --- Coordinate Resolver (Exact Lat/Lng or 50-State Centroid Spread) ---
   function resolveCoords(r) {
     const rawLat = Number(r.lat ?? r.latitude);
@@ -2264,7 +2303,7 @@
             <td><span class="tp tp-slate">${escHtml(r.state)}</span></td>
             <td style="color:var(--ink-muted);">${escHtml(r.mro_tier || "—")}</td>
             <td class="mono">${sdrDisplay}</td>
-            <td style="max-width:260px; color:var(--ink); font-size:12px;">${escHtml(r.ratings_summary || "—")}</td>
+            <td style="max-width:280px;">${renderRatingsCellHtml(r.ratings_summary)}</td>
             <td>${pills.join("")}</td>
             <td style="max-width:205px;">${col7}</td>
           </tr>`;
