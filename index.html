@@ -264,7 +264,7 @@
   .kpi-val.tan { color: var(--tan); }
   .kpi-val.rose { color: var(--rose); }
 
-  /* U.S. Heatmap Card (Positioned Above Controls — Same Flow as Auctions & Contractors) */
+  /* Dark Esri Bubble Map (Exact Auctions & WA Contractors Match) */
   .map-card {
     position: relative;
     z-index: 1;
@@ -297,7 +297,7 @@
     gap: 8px;
     flex-wrap: wrap;
   }
-  .map-hint {
+  .map-sub {
     color: var(--ink-muted);
     font-family: 'Plus Jakarta Sans', sans-serif;
     font-weight: 400;
@@ -305,7 +305,7 @@
     letter-spacing: 0;
     font-size: 12px;
   }
-  .map-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .map-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .map-btn {
     background: var(--bg);
     color: var(--ink-muted);
@@ -318,25 +318,34 @@
     cursor: pointer;
     transition: all 0.15s ease;
   }
-  .map-btn.active {
-    background: rgba(213, 184, 147, 0.16);
-    color: var(--tan);
-    border-color: var(--tan);
-  }
   .map-btn:hover { color: #fff; border-color: var(--tan); }
-  .map-legend { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-muted); }
-  .map-swatch { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
-  #srMapContainer { height: 350px; width: 100%; background: var(--bg); position: relative; }
-  #srMapContainer.collapsed { display: none; }
-  .leaflet-container { background: var(--bg) !important; font-family: inherit !important; }
+  #aviationMap { height: 400px; width: 100%; background: #0E1522; }
+  #aviationMap.collapsed { display: none; }
+  .leaflet-container { background: #0E1522 !important; font-family: inherit !important; }
   .leaflet-interactive:focus { outline: none; }
+  .map-legend-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 15px;
+    background: rgba(20, 29, 46, 0.72);
+    border-top: 1px solid rgba(97, 120, 145, 0.22);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--ink-muted);
+  }
+  .legend-items { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .sr-tooltip {
-    background: var(--bg) !important;
-    border: 1px solid rgba(213, 184, 147, 0.45) !important;
+    background: #141D2E !important;
+    border: 1px solid rgba(213, 184, 147, 0.5) !important;
     color: var(--ink) !important;
     border-radius: 6px !important;
     padding: 8px 11px !important;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6) !important;
     font-size: 12px !important;
   }
   .sr-tooltip::before { display: none !important; }
@@ -513,7 +522,7 @@
   tbody tr.data-row:hover { background: var(--bg-card); }
   tbody tr.data-row.is-selected { background: rgba(213, 184, 147, 0.12); }
 
-  /* Account Cell (Matches Auctions & WA Contractors) */
+  /* Account Cell */
   .acct-name { font-weight: 600; font-size: 13px; color: var(--ink); }
   .acct-locked {
     display: inline-flex;
@@ -528,6 +537,31 @@
     border: 1px dashed var(--border-strong);
   }
   .acct-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 3px; }
+
+  /* Clean Airframe Line */
+  .af-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .af-sep { color: var(--ink-dim); margin: 0 2px; }
+  .af-more {
+    display: inline-flex;
+    align-items: center;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--tan);
+    background: rgba(213, 184, 147, 0.12);
+    border: 1px solid rgba(213, 184, 147, 0.30);
+    margin-left: 3px;
+  }
 
   /* Standardized Trigger Pills */
   .tp {
@@ -563,7 +597,7 @@
   }
   .unlock-link:hover { background: rgba(213, 184, 147, 0.14); border-color: var(--tan); }
 
-  /* Slide-Out Account Brief Drawer (Exact Auctions & WA Contractors Replica) */
+  /* Slide-Out Account Brief Drawer */
   .drawer-backdrop {
     display: none;
     position: fixed;
@@ -888,7 +922,7 @@
   }
   @media (max-width: 768px) {
     .price-grid { grid-template-columns: 1fr; }
-    #srMapContainer { height: 290px; }
+    #aviationMap { height: 320px; }
   }
 </style>
 </head>
@@ -951,28 +985,22 @@
     </div>
   </section>
 
-  <!-- U.S. Concentration Heatmap -->
-  <section class="map-card" id="srMapCard">
+  <!-- Dark Esri Aviation Bubble Map -->
+  <section class="map-card">
     <div class="map-header">
       <div class="map-title">
-        <span>U.S. Concentration Heatmap</span>
-        <span class="map-hint">· Click any state to filter table</span>
+        <span id="mapTitleText">National Rotorcraft Exposure Map</span>
+        <span class="map-sub">&middot; Zoom freely &amp; click any pin to open Account Brief</span>
       </div>
       <div class="map-controls">
-        <div class="map-legend">
-          <span>Low</span>
-          <span class="map-swatch" style="background:#283B5A;"></span>
-          <span class="map-swatch" style="background:#4A6583;"></span>
-          <span class="map-swatch" style="background:#B5946B;"></span>
-          <span class="map-swatch" style="background:#8C2D33;"></span>
-          <span>High</span>
-        </div>
-        <button type="button" class="map-btn active" id="metricCountBtn">By Entities</button>
-        <button type="button" class="map-btn" id="metricVolBtn">By Turbines</button>
         <button type="button" class="map-btn" id="mapToggleBtn">Hide Map</button>
       </div>
     </div>
-    <div id="srMapContainer"></div>
+    <div id="aviationMap"></div>
+    <div class="map-legend-bar" id="mapLegendBar">
+      <div class="legend-items" id="mapLegendItems"></div>
+      <span id="mapPinCount">— pins plotted</span>
+    </div>
   </section>
 
   <!-- Controls -->
@@ -1008,11 +1036,11 @@
   </section>
 
   <p class="footnote">
-    Data sourced from FAA Civil Aviation Registry, Part 135 operator rosters, 14 CFR 21.25 Restricted/SPM filings, FAA Part 145 repair station certificates, 2024–2026 FAA Service Difficulty Reports (SDRs), FAA Emergency/Mandatory Directives (EAD/AD/SAIB), and FCC Part 87 ground-station licenses. Click any row to open the Account Brief drawer. Direct inquiries: <span class="mono" style="color:var(--tan);">searsmontrisk@gmail.com</span>.
+    Data sourced from FAA Civil Aviation Registry, Part 135 operator rosters, 14 CFR 21.25 Restricted/SPM filings, FAA Part 145 repair station certificates, 2024–2026 FAA Service Difficulty Reports (SDRs), FAA Emergency/Mandatory Directives (EAD/AD/SAIB), and FCC Part 87 ground-station licenses. Click any map pin or table row to open the Account Brief drawer. Direct inquiries: <span class="mono" style="color:var(--tan);">searsmontrisk@gmail.com</span>.
   </p>
 </main>
 
-<!-- Slide-Out Account Brief Drawer (Matches Auctions & WA Contractors) -->
+<!-- Slide-Out Account Brief Drawer -->
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
 <aside class="brief-drawer" id="briefDrawer" aria-hidden="true">
   <div class="drawer-head">
@@ -1026,7 +1054,7 @@
   <div class="drawer-body" id="drawerBody"></div>
   <div class="drawer-foot">
     <div style="display:flex; gap:7px; flex-wrap:wrap;">
-      <button type="button" class="btn" id="drStateBtn">Filter State</button>
+      <button type="button" class="btn" id="drZoomBtn">Locate on Map</button>
       <button type="button" class="btn" id="drCopyBtn">Copy Brief</button>
     </div>
     <button type="button" class="btn btn-primary" id="drPdfBtn">↓ Placement Brief PDF</button>
@@ -1124,17 +1152,22 @@
 
   const TRUSTEE_RX = /\b(TRUSTEE|TRUST\s+CO|TRUST\s+CORP|TVPX|BANK\s+OF\s+UTAH|WILMINGTON\s+TRUST|AIRCRAFT\s+GUARANTY|WELLS\s+FARGO\s+TRUST|SOUTHERN\s+AIRCRAFT\s+CONSULTANCY)\b/i;
 
-  const NAME_TO_CODE = {
-    "Alabama":"AL","Alaska":"AK","Arizona":"AZ","Arkansas":"AR","California":"CA",
-    "Colorado":"CO","Connecticut":"CT","Delaware":"DE","District of Columbia":"DC","Florida":"FL",
-    "Georgia":"GA","Hawaii":"HI","Idaho":"ID","Illinois":"IL","Indiana":"IN","Iowa":"IA",
-    "Kansas":"KS","Kentucky":"KY","Louisiana":"LA","Maine":"ME","Maryland":"MD",
-    "Massachusetts":"MA","Michigan":"MI","Minnesota":"MN","Mississippi":"MS","Missouri":"MO",
-    "Montana":"MT","Nebraska":"NE","Nevada":"NV","New Hampshire":"NH","New Jersey":"NJ",
-    "New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND","Ohio":"OH",
-    "Oklahoma":"OK","Oregon":"OR","Pennsylvania":"PA","Rhode Island":"RI","South Carolina":"SC",
-    "South Dakota":"SD","Tennessee":"TN","Texas":"TX","Utah":"UT","Vermont":"VT",
-    "Virginia":"VA","Washington":"WA","West Virginia":"WV","Wisconsin":"WI","Wyoming":"WY"
+  // 50-State + Territory Centroids [lat, lng, spreadDeg] for Dark Esri Bubble Fallback
+  const STATE_CENTROIDS = {
+    AL:[32.78,-86.83,0.75], AK:[63.50,-152.50,2.20], AZ:[34.27,-111.66,1.05], AR:[34.89,-92.44,0.75],
+    CA:[36.78,-119.42,1.50], CO:[39.00,-105.55,1.00], CT:[41.60,-72.73,0.28], DE:[39.00,-75.50,0.22],
+    DC:[38.90,-77.04,0.06], FL:[28.20,-81.65,1.10], GA:[32.65,-83.44,0.85], HI:[20.80,-156.33,0.60],
+    ID:[44.24,-114.48,1.10], IL:[40.04,-89.20,0.90], IN:[39.89,-86.28,0.70], IA:[42.07,-93.49,0.85],
+    KS:[38.49,-98.38,1.05], KY:[37.53,-85.30,0.80], LA:[30.98,-91.96,0.75], ME:[45.37,-69.24,0.75],
+    MD:[39.05,-76.64,0.45], MA:[42.30,-71.80,0.35], MI:[44.18,-84.51,1.00], MN:[46.28,-94.30,1.15],
+    MS:[32.74,-89.67,0.75], MO:[38.36,-92.46,0.95], MT:[46.92,-110.45,1.45], NE:[41.54,-99.80,1.10],
+    NV:[39.33,-116.63,1.25], NH:[43.68,-71.58,0.38], NJ:[40.19,-74.67,0.32], NM:[34.41,-106.11,1.15],
+    NY:[42.95,-75.53,0.95], NC:[35.56,-79.39,0.85], ND:[47.45,-100.47,1.00], OH:[40.29,-82.79,0.75],
+    OK:[35.59,-97.49,0.95], OR:[43.93,-120.56,1.10], PA:[40.88,-77.80,0.85], RI:[41.68,-71.56,0.14],
+    SC:[33.92,-80.90,0.65], SD:[44.44,-100.23,1.05], TN:[35.86,-86.35,0.85], TX:[31.48,-99.33,1.90],
+    UT:[39.32,-111.67,1.00], VT:[44.07,-72.67,0.38], VA:[37.52,-78.85,0.85], WA:[47.40,-120.50,1.00],
+    WV:[38.64,-80.62,0.55], WI:[44.62,-89.99,0.90], WY:[43.00,-107.55,1.15], PR:[18.22,-66.59,0.22],
+    VI:[18.34,-64.90,0.08]
   };
 
   // --- Application State ---
@@ -1154,13 +1187,12 @@
     selectedId: null,
     rotorFlags: { p135: false, spm: false, twin: false, fcc: false, mandatory: false, saib: false, excludeTrustees: false },
     mroFlags: { sdr: false, afpp: false, bilateral: false, highvol: false },
-    heatMetric: "count", // "count" | "volume"
-    mapOpen: true,
-    mapDirty: false
+    mapOpen: true
   };
 
-  let mapInstance = null;
-  const stateLayers = new Map();
+  let map = null;
+  let markerLayer = null;
+  let canvasRenderer = null;
   let searchTimer = null;
 
   const $ = id => document.getElementById(id);
@@ -1182,6 +1214,83 @@
   function txt(v, fallback = "—") {
     const s = v === null || v === undefined ? "" : String(v).trim();
     return s || fallback;
+  }
+
+  function hashStr(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  // --- Airframe Normalizer & Deduplicator ---
+  function normalizeAirframes(rawStr) {
+    if (!rawStr) return [];
+    const parts = String(rawStr).split(/[,;|]+/).map(s => s.trim()).filter(Boolean);
+    const seen = new Set();
+    const clean = [];
+
+    for (let i = 0; i < parts.length; i++) {
+      let s = parts[i].toUpperCase().replace(/\s+/g, " ").trim();
+
+      // Strip verbose FAA legal manufacturer prefixes where model code is self-identifying
+      s = s
+        .replace(/^(AIRBUS HELICOPTERS DEUTSCHLAND GMBH|AIRBUS HELICOPTERS DEUTSCHLAND|AIRBUS HELICOPTERS INC|AIRBUS HELICOPTERS SAS|AIRBUS HELICOPTERS|AMERICAN EUROCOPTER CORP|AMERICAN EUROCOPTER LLC|AMERICAN EUROCOPTER|EUROCOPTER DEUTSCHLAND GMBH|EUROCOPTER DEUTSCHLAND|EUROCOPTER FRANCE|EUROCOPTER|AEROSPATIALE)\s+/i, "")
+        .replace(/^(AGUSTA WESTLAND|AGUSTAWESTLAND|AGUSTA SPA|AGUSTA S\.P\.A\.|AGUSTA|LEONARDO S\.P\.A\.|LEONARDO SPA|LEONARDO HELICOPTERS|LEONARDO)\s+/i, "")
+        .replace(/^(ROBINSON HELICOPTER COMPANY|ROBINSON HELICOPTER CO|ROBINSON HELICOPTER|ROBINSON)\s+(?=R\d)/i, "")
+        .replace(/^(SIKORSKY AIRCRAFT CORP|SIKORSKY AIRCRAFT|SIKORSKY)\s+(?=(S-?\d|UH-?\d|CH-?\d|HH-?\d|SH-?\d|MH-?\d))/i, "")
+        .replace(/^(BELL HELICOPTER TEXTRON CANADA|BELL HELICOPTER TEXTRON INC|BELL HELICOPTER TEXTRON|BELL TEXTRON CANADA|BELL TEXTRON|BELL HELICOPTER)\s+/i, "BELL ")
+        .replace(/^(MD HELICOPTERS INC|MD HELICOPTERS|MCDONNELL DOUGLAS HELI SYSTEMS|MCDONNELL DOUGLAS HELICOPTER|MCDONNELL DOUGLAS|HUGHES HELICOPTERS INC|HUGHES TOOL CO|HUGHES)\s+/i, "MD ")
+        .replace(/^(ENSTROM HELICOPTER CORP|ENSTROM HELICOPTERS)\s+/i, "ENSTROM ")
+        .replace(/^(SCHWEIZER AIRCRAFT CORP|SCHWEIZER)\s+/i, "SCHWEIZER ")
+        .replace(/^(KAMAN AEROSPACE CORP|KAMAN AIRCRAFT)\s+/i, "KAMAN ")
+        .replace(/^MBB-?/i, "")
+        .replace(/^MD\s+MD/i, "MD")
+        .replace(/\b(AS|EC|BK|AW|BO|SA)\s+(\d)/g, "$1$2")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!s) continue;
+      const dedupeKey = s.replace(/[\s-]+/g, "");
+      if (!seen.has(dedupeKey)) {
+        seen.add(dedupeKey);
+        clean.push(s);
+      }
+    }
+    return clean;
+  }
+
+  function renderAirframeCellHtml(cleanList, rawStr) {
+    if (!cleanList.length) return `<span style="color:var(--ink-dim);">—</span>`;
+    const shown = cleanList.slice(0, 3);
+    const extra = cleanList.length - shown.length;
+    const html = shown.map(m => `<span>${escHtml(m)}</span>`).join(`<span class="af-sep">&middot;</span>`);
+    const more = extra > 0
+      ? `<span class="af-more" title="${escHtml(cleanList.join(", "))}">+${extra} more</span>`
+      : "";
+    return `<div class="af-line" title="${escHtml(rawStr || cleanList.join(", "))}">${html}${more}</div>`;
+  }
+
+  // --- Coordinate Resolver (Exact Lat/Lng or 50-State Centroid Spread) ---
+  function resolveCoords(r) {
+    const rawLat = Number(r.lat ?? r.latitude);
+    const rawLng = Number(r.lng ?? r.longitude ?? r.lon);
+    if (Number.isFinite(rawLat) && Number.isFinite(rawLng) && rawLat > 15 && rawLat < 72 && rawLng > -180 && rawLng < -60) {
+      return { lat: rawLat, lng: rawLng, exact: true };
+    }
+    const st = (r.state || "").trim().toUpperCase();
+    const base = STATE_CENTROIDS[st];
+    if (!base) return null;
+    const h = hashStr(`${r.dossier_id || ""}-${r.city || ""}-${st}`);
+    const angle = ((h & 0xffff) / 65535) * Math.PI * 2;
+    const radius = Math.sqrt(((h >>> 16) & 0xffff) / 65535) * base[2];
+    return {
+      lat: base[0] + Math.sin(angle) * radius * 0.72,
+      lng: base[1] + Math.cos(angle) * radius * 1.15,
+      exact: false
+    };
   }
 
   // --- Sync Sticky Table Header Offset ---
@@ -1233,6 +1342,116 @@
     }
     state.alertCache.set(key, matched);
     return matched;
+  }
+
+  // --- Dark Esri Bubble Map ---
+  function initMap() {
+    if (map) return;
+    canvasRenderer = L.canvas({ padding: 0.5 });
+    map = L.map("aviationMap", {
+      center: [38.5, -96.0],
+      zoom: 4,
+      minZoom: 3,
+      maxZoom: 16,
+      zoomControl: true,
+      preferCanvas: true
+    });
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "&copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors",
+      maxZoom: 16
+    }).addTo(map);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16
+    }).addTo(map);
+    markerLayer = L.layerGroup().addTo(map);
+  }
+
+  function updateMapChrome() {
+    if (state.activeTab === "rotor") {
+      $("mapTitleText").textContent = "National Rotorcraft Exposure Map";
+      $("mapLegendItems").innerHTML = `
+        <span class="legend-item"><span class="leg-dot" style="background:#E8836B;"></span>EAD / AD or Restricted (SPM)</span>
+        <span class="legend-item"><span class="leg-dot" style="background:#D5B893;"></span>Part 135 / FCC Pt. 87</span>
+        <span class="legend-item"><span class="leg-dot" style="background:#60A5FA;"></span>Utility / Part 91</span>
+      `;
+    } else {
+      $("mapTitleText").textContent = "National Part 145 MRO & SDR Map";
+      $("mapLegendItems").innerHTML = `
+        <span class="legend-item"><span class="leg-dot" style="background:#E8836B;"></span>Active 2024–26 SDRs</span>
+        <span class="legend-item"><span class="leg-dot" style="background:#34D399;"></span>EASA / TCCA Bilateral</span>
+        <span class="legend-item"><span class="leg-dot" style="background:#D5B893;"></span>Airframe + Powerplant</span>
+        <span class="legend-item"><span class="leg-dot" style="background:#60A5FA;"></span>Component / Specialty</span>
+      `;
+    }
+  }
+
+  function getPinMeta(tab, r) {
+    if (tab === "rotor") {
+      const alerts = matchRotorAlerts(r.models);
+      const hasMand = alerts.some(a => a.alert_type === "EAD" || a.alert_type === "AD");
+      if (hasMand || r.is_restricted) {
+        return { prio: 1, style: { color: "#F3B3B3", fillColor: "#E8836B", radius: 6.0, fillOpacity: 0.92, weight: 1.4 } };
+      }
+      if (r.is_part135 || r.has_active_fcc) {
+        return { prio: 2, style: { color: "#E5C9A3", fillColor: "#D5B893", radius: 4.8, fillOpacity: 0.84, weight: 0.9 } };
+      }
+      return { prio: 3, style: { color: "#93C5FD", fillColor: "#4A6FA5", radius: 3.5, fillOpacity: 0.56, weight: 0.5 } };
+    } else {
+      if (Number(r.sdr_count || 0) > 0) {
+        return { prio: 1, style: { color: "#F3B3B3", fillColor: "#E8836B", radius: 6.2, fillOpacity: 0.92, weight: 1.4 } };
+      }
+      if (r.has_bilateral) {
+        return { prio: 2, style: { color: "#A7F3D0", fillColor: "#34D399", radius: 5.0, fillOpacity: 0.86, weight: 1.0 } };
+      }
+      if (r.has_airframe && r.has_powerplant) {
+        return { prio: 3, style: { color: "#E5C9A3", fillColor: "#D5B893", radius: 4.5, fillOpacity: 0.80, weight: 0.8 } };
+      }
+      return { prio: 4, style: { color: "#93C5FD", fillColor: "#4A6FA5", radius: 3.5, fillOpacity: 0.56, weight: 0.5 } };
+    }
+  }
+
+  function renderMapPins() {
+    if (!map || !markerLayer) return;
+    markerLayer.clearLayers();
+    if (!state.mapOpen) return;
+
+    const tab = state.activeTab;
+    const unmasked = isBrokerView();
+    const withMeta = state.filtered
+      .filter(r => r._coord)
+      .map(r => ({ r, meta: getPinMeta(tab, r) }))
+      .sort((a, b) => b.meta.prio - a.meta.prio);
+
+    let plotted = 0;
+    for (let i = 0; i < withMeta.length; i++) {
+      const { r, meta } = withMeta[i];
+      plotted++;
+      const m = L.circleMarker([r._coord.lat, r._coord.lng], { ...meta.style, renderer: canvasRenderer });
+
+      if (tab === "rotor") {
+        const title = unmasked ? txt(r.operator_name, r.dossier_id) : `Locked · ${r.dossier_id}`;
+        const modelsPreview = r._cleanModels.slice(0, 3).join(" · ") + (r._cleanModels.length > 3 ? ` (+${r._cleanModels.length - 3})` : "");
+        m.bindTooltip(
+          `<div style="font-weight:700; color:#D5B893; margin-bottom:3px;">${escHtml(title)}</div>
+           <div>${unmasked && r.city ? escHtml(r.city) + ", " : ""}${escHtml(r.state || "US")} · <strong>${Number(r.turbine_count || 0)} Turbine${Number(r.turbine_count || 0) === 1 ? "" : "s"}</strong>${r.twin_count > 0 ? ` (${r.twin_count} Twin)` : ""}</div>
+           <div style="color:#94A3B8; font-size:11px; margin-top:2px;">${escHtml(modelsPreview || "Commercial Rotorcraft")}</div>`,
+          { direction: "top", offset: [0, -5], className: "sr-tooltip" }
+        );
+      } else {
+        const title = unmasked ? txt(r.agency_name, r.dossier_id) : `Locked · ${r.dossier_id}`;
+        m.bindTooltip(
+          `<div style="font-weight:700; color:#D5B893; margin-bottom:3px;">${escHtml(title)}</div>
+           <div>${unmasked && r.city ? escHtml(r.city) + ", " : ""}${escHtml(r.state || "US")} · <strong>${escHtml(r.mro_tier || "Part 145 MRO")}</strong></div>
+           <div style="color:#94A3B8; font-size:11px; margin-top:2px;">SDRs: ${Number(r.sdr_count || 0)}${r.has_bilateral ? " · Bilateral" : ""}${r.has_airframe && r.has_powerplant ? " · A+P Rated" : ""}</div>`,
+          { direction: "top", offset: [0, -5], className: "sr-tooltip" }
+        );
+      }
+
+      m.on("click", () => openDrawer(r.dossier_id));
+      m.addTo(markerLayer);
+    }
+
+    $("mapPinCount").textContent = `${plotted.toLocaleString()} pins plotted`;
   }
 
   // --- Auth & Modals ---
@@ -1359,6 +1578,22 @@
     }
   }
 
+  function enrichRotorRows(rows) {
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      r._cleanModels = normalizeAirframes(r.models);
+      r._coord = resolveCoords(r);
+    }
+    return rows;
+  }
+
+  function enrichMroRows(rows) {
+    for (let i = 0; i < rows.length; i++) {
+      rows[i]._coord = resolveCoords(rows[i]);
+    }
+    return rows;
+  }
+
   async function loadAllData() {
     const unmasked = isBrokerView();
     const rotorTable = unmasked ? "us_aviation_operators" : "us_aviation_teaser";
@@ -1368,12 +1603,12 @@
     state.selectedId = null;
     $("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);" class="mono">Loading ${unmasked ? "unmasked broker" : "public teaser"} index…</td></tr>`;
 
-    state.rotorRows = await fetchPaginated(rotorTable, "turbine_count.desc,twin_count.desc,dossier_id.asc", unmasked);
+    state.rotorRows = enrichRotorRows(await fetchPaginated(rotorTable, "turbine_count.desc,twin_count.desc,dossier_id.asc", unmasked));
     $("countRotor").textContent = state.rotorRows.length.toLocaleString();
     if (state.activeTab === "rotor") switchTab("rotor");
 
     state.mroLoaded = false;
-    state.mroRows = await fetchPaginated(mroTable, "sdr_count.desc,has_airframe.desc,has_powerplant.desc,dossier_id.asc", unmasked);
+    state.mroRows = enrichMroRows(await fetchPaginated(mroTable, "sdr_count.desc,has_airframe.desc,has_powerplant.desc,dossier_id.asc", unmasked));
     state.mroLoaded = true;
     $("countMro").textContent = state.mroRows.length.toLocaleString();
 
@@ -1457,11 +1692,10 @@
           <th>State</th>
           <th>Fleet Tier</th>
           <th>Turbines / Total</th>
-          <th>${unmasked ? "Airframe Models &amp; Tails" : "Airframe Models"}</th>
+          <th>${unmasked ? "Airframes &amp; Tails" : "Airframes"}</th>
           <th>Underwriting Triggers</th>
           <th>Action</th>
         </tr>`;
-      $("metricVolBtn").textContent = "By Turbines";
       populateStateDropdown(state.rotorRows);
     } else {
       $("heroTitle").innerHTML = `U.S. FAA Part 145 MRO &amp; Repair Station <span class="serif-italic">Index</span>`;
@@ -1485,20 +1719,20 @@
           <th>Underwriting Triggers</th>
           <th>${unmasked ? "Contacts" : "Action"}</th>
         </tr>`;
-      $("metricVolBtn").textContent = "By Active SDRs";
       if (!state.mroLoaded) {
         $("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);" class="mono">Loading U.S. Part 145 MRO facilities…</td></tr>`;
       }
       populateStateDropdown(state.mroRows);
     }
 
+    updateMapChrome();
     renderPills();
     applyFilters();
   }
 
   // --- Unified Filtering Pipeline ---
-  function filterRows(ignoreState = false) {
-    const st = ignoreState ? "ALL" : $("stateFilter").value;
+  function filterRows() {
+    const st = $("stateFilter").value;
     const q = $("searchInput").value.trim().toLowerCase();
     const unmasked = isBrokerView();
 
@@ -1517,7 +1751,7 @@
           if (f.saib && !matched.some(a => a.alert_type === "SAIB")) return false;
         }
         if (q) {
-          const hay = `${r.dossier_id} ${r.operator_name || ""} ${r.city || ""} ${r.tail_numbers || ""} ${r.state} ${r.fleet_tier} ${r.models} ${r.restricted_missions}`.toLowerCase();
+          const hay = `${r.dossier_id} ${r.operator_name || ""} ${r.city || ""} ${r.tail_numbers || ""} ${r.state} ${r.fleet_tier} ${r.models} ${r._cleanModels.join(" ")} ${r.restricted_missions}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1540,12 +1774,12 @@
   }
 
   function applyFilters() {
-    state.filtered = filterRows(false);
+    state.filtered = filterRows();
     state.page = 0;
     renderKpis();
     renderTable();
+    renderMapPins();
     updateCsvButton();
-    updateHeatmap();
   }
 
   function renderKpis() {
@@ -1730,7 +1964,7 @@
             }).join("")}</div>`
           : `<div style="color:var(--ink-dim); font-size:12px;">No Part 145 MRO facilities indexed in ${escHtml(r.state)}.</div>`);
 
-      const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("Account Unlock Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Account " + r.dossier_id + " (" + r.state + " — " + r.models + ") as one of my sample accounts.\n\nAgency / License Info:\n")}`;
+      const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("Account Unlock Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Account " + r.dossier_id + " (" + r.state + " — " + (r._cleanModels.join(", ") || r.models) + ") as one of my sample accounts.\n\nAgency / License Info:\n")}`;
       const addr = [r.street_address, r.city, r.state, r.zip_code].filter(Boolean).join(", ") || "—";
 
       const contactBox = unmasked
@@ -1745,6 +1979,10 @@
              <div style="margin-top:8px;"><a href="${mailto}" style="color:var(--tan); font-weight:600; text-decoration:none;">Request Unlock for ${escHtml(r.dossier_id)} &rarr;</a></div>
            </div>`;
 
+      const fullModels = r._cleanModels.length
+        ? r._cleanModels.map(m => `<span class="tp tp-slate">${escHtml(m)}</span>`).join("")
+        : `<span style="color:var(--ink-dim);">—</span>`;
+
       $("drawerBody").innerHTML = `
         <div class="dr-box">
           <div class="dr-box-h"><span>Fleet &amp; Operations Profile</span><span>${escHtml(r.state || "")}</span></div>
@@ -1754,7 +1992,7 @@
             <div><div class="dr-k">Operating Cert</div><div class="dr-v">${r.is_part135 ? `<span class="tp tp-blue">PART 135</span>` : (r.is_restricted ? `<span class="tp tp-red">RESTRICTED / SPM</span>` : `<span class="tp tp-slate">PART 91 / UTILITY</span>`)}</div></div>
             <div><div class="dr-k">FCC Part 87</div><div class="dr-v">${r.has_active_fcc ? `<span class="tp tp-purple">ACTIVE STATION</span>` : "Unflagged"}</div></div>
             ${r.is_restricted ? `<div style="grid-column:1 / -1;"><div class="dr-k">Restricted / SPM Missions</div><div class="dr-v" style="color:var(--tp-red);">${escHtml(r.restricted_missions || "Special Purpose")}</div></div>` : ""}
-            <div style="grid-column:1 / -1;"><div class="dr-k">Airframe Models</div><div class="dr-v mono" style="font-size:11.5px;">${escHtml(r.models || "—")}</div></div>
+            <div style="grid-column:1 / -1;"><div class="dr-k">Full Fleet Models (${r._cleanModels.length})</div><div style="margin-top:4px;">${fullModels}</div></div>
           </div>
         </div>
 
@@ -1856,9 +2094,7 @@
       `;
     }
 
-    $("drStateBtn").textContent = r.state ? `Filter ${r.state}` : "Filter State";
-    $("drStateBtn").disabled = !r.state;
-
+    $("drZoomBtn").disabled = !r._coord;
     $("drawerBackdrop").classList.add("open");
     $("briefDrawer").classList.add("open");
     $("briefDrawer").setAttribute("aria-hidden", "false");
@@ -1953,7 +2189,7 @@
         }
 
         const twinNote = r.twin_count > 0 ? ` <span style="color:var(--rose);">(${r.twin_count} Twin)</span>` : "";
-        const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("Account Unlock Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Account " + r.dossier_id + " (" + r.state + " — " + r.models + ") as one of my free sample accounts.\n\nAgency / License Info:\n")}`;
+        const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("Account Unlock Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Account " + r.dossier_id + " (" + r.state + " — " + (r._cleanModels.join(", ") || r.models) + ") as one of my free sample accounts.\n\nAgency / License Info:\n")}`;
 
         const col1 = unmasked
           ? `<div class="acct-name">${escHtml(r.operator_name || "—")}</div>
@@ -1962,10 +2198,14 @@
           : `<span class="acct-locked">🔒 ${escHtml(r.dossier_id)}</span>
              <div class="acct-sub">${escHtml(r.state || "US")} &bull; ${escHtml(r.fleet_tier || "Commercial Fleet")}</div>`;
 
-        const col5 = unmasked
-          ? `<div>${escHtml(r.models || "—")}</div>
-             ${r.tail_numbers ? `<div class="mono" style="font-size:11px; color:var(--ink-muted); margin-top:3px;">${escHtml(r.tail_numbers)}</div>` : ""}${alertStrip}`
-          : `<div>${escHtml(r.models || "—")}</div>${alertStrip}`;
+        const tailsShort = unmasked && r.tail_numbers
+          ? (() => {
+              const t = String(r.tail_numbers).split(/[,;\s]+/).filter(Boolean);
+              return `<div class="mono" style="font-size:10.5px; color:var(--ink-muted); margin-top:3px;">${escHtml(t.slice(0, 3).join(", "))}${t.length > 3 ? ` +${t.length - 3}` : ""}</div>`;
+            })()
+          : "";
+
+        const col5 = `${renderAirframeCellHtml(r._cleanModels, r.models)}${tailsShort}${alertStrip}`;
 
         const col7 = unmasked
           ? `<span style="color:#34D399; font-size:12px; font-weight:600;">Unlocked ✓</span>`
@@ -1973,11 +2213,11 @@
 
         return `
           <tr class="data-row ${isSel ? "is-selected" : ""}" data-id="${escHtml(r.dossier_id)}">
-            <td style="min-width:230px; max-width:265px;">${col1}</td>
+            <td style="min-width:225px; max-width:260px;">${col1}</td>
             <td><span class="tp tp-slate">${escHtml(r.state)}</span></td>
-            <td style="color:var(--ink-muted);">${escHtml(r.fleet_tier || "—")}</td>
-            <td class="mono"><strong style="color:var(--tan);">${Number(r.turbine_count || 0)}</strong> / ${Number(r.total_helis || 0)}${twinNote}</td>
-            <td style="max-width:270px; color:var(--ink);">${col5}</td>
+            <td style="color:var(--ink-muted); white-space:nowrap;">${escHtml(r.fleet_tier || "—")}</td>
+            <td class="mono" style="white-space:nowrap;"><strong style="color:var(--tan);">${Number(r.turbine_count || 0)}</strong> / ${Number(r.total_helis || 0)}${twinNote}</td>
+            <td style="max-width:295px;">${col5}</td>
             <td>${pills.join("")}</td>
             <td>${col7}</td>
           </tr>`;
@@ -2020,7 +2260,7 @@
 
         return `
           <tr class="data-row ${isSel ? "is-selected" : ""}" data-id="${escHtml(r.dossier_id)}">
-            <td style="min-width:230px; max-width:265px;">${col1}</td>
+            <td style="min-width:225px; max-width:260px;">${col1}</td>
             <td><span class="tp tp-slate">${escHtml(r.state)}</span></td>
             <td style="color:var(--ink-muted);">${escHtml(r.mro_tier || "—")}</td>
             <td class="mono">${sdrDisplay}</td>
@@ -2033,120 +2273,6 @@
 
     renderPager($("topPager"), total, start, end, totalPages, false);
     renderPager($("bottomPager"), total, start, end, totalPages, true);
-  }
-
-  // --- Optimized Leaflet Heatmap ---
-  function getHeatColor(val, maxVal) {
-    if (!val || maxVal <= 0) return "#1B263B";
-    const ratio = val / maxVal;
-    if (ratio >= 0.72) return "#8C2D33";
-    if (ratio >= 0.42) return "#B5946B";
-    if (ratio >= 0.18) return "#4A6583";
-    return "#283B5A";
-  }
-
-  function initMap() {
-    mapInstance = L.map("srMapContainer", {
-      center: [39.0, -96.5],
-      zoom: 4,
-      minZoom: 3,
-      maxZoom: 7,
-      zoomControl: true,
-      attributionControl: false
-    });
-
-    fetch("https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json")
-      .then(r => r.json())
-      .then(geo => {
-        L.geoJSON(geo, {
-          style: () => ({ fillColor: "#1B263B", fillOpacity: 0.45, color: "#141D2E", weight: 1 }),
-          onEachFeature: (feature, layer) => {
-            const name = feature.properties.name;
-            const code = NAME_TO_CODE[name];
-            if (!code) return;
-            stateLayers.set(code, { layer, name });
-            layer.bindTooltip("", { sticky: true, className: "sr-tooltip" });
-
-            layer.on("mouseover", () => {
-              layer.setStyle({ weight: 2, color: "#D5B893" });
-              layer.bringToFront();
-            });
-            layer.on("mouseout", () => {
-              const isSel = ($("stateFilter").value || "ALL") === code;
-              layer.setStyle({ weight: isSel ? 2.5 : 1, color: isSel ? "#D5B893" : "#141D2E" });
-            });
-            layer.on("click", () => {
-              const sel = $("stateFilter");
-              sel.value = sel.value === code ? "ALL" : code;
-              applyFilters();
-            });
-          }
-        }).addTo(mapInstance);
-        updateHeatmap();
-      })
-      .catch(err => {
-        console.error("Map GeoJSON load error:", err);
-        $("srMapContainer").innerHTML = `<div style="padding:40px; text-align:center; color:var(--ink-muted);">Unable to load U.S. map layer.</div>`;
-      });
-  }
-
-  function updateHeatmap() {
-    if (!stateLayers.size) return;
-    if (!state.mapOpen) {
-      state.mapDirty = true;
-      return;
-    }
-    state.mapDirty = false;
-
-    const rows = filterRows(true);
-    const stats = {};
-    let maxVal = 1;
-
-    for (let i = 0; i < rows.length; i++) {
-      const r = rows[i];
-      const code = r.state;
-      if (!code) continue;
-      if (!stats[code]) stats[code] = { count: 0, vol: 0, f1: 0, f2: 0 };
-      const s = stats[code];
-      s.count += 1;
-      if (state.activeTab === "rotor") {
-        s.vol += Number(r.turbine_count || 0);
-        if (r.is_part135) s.f1 += 1;
-        if (r.has_active_fcc) s.f2 += 1;
-      } else {
-        s.vol += Number(r.sdr_count || 0);
-        if (r.has_airframe && r.has_powerplant) s.f1 += 1;
-        if (r.has_bilateral) s.f2 += 1;
-      }
-      const cur = state.heatMetric === "count" ? s.count : s.vol;
-      if (cur > maxVal) maxVal = cur;
-    }
-
-    const selectedState = $("stateFilter").value || "ALL";
-    stateLayers.forEach(({ layer, name }, code) => {
-      const s = stats[code] || { count: 0, vol: 0, f1: 0, f2: 0 };
-      const val = state.heatMetric === "count" ? s.count : s.vol;
-      const isSel = selectedState === code;
-
-      layer.setStyle({
-        fillColor: getHeatColor(val, maxVal),
-        fillOpacity: val > 0 ? 0.88 : 0.45,
-        color: isSel ? "#D5B893" : "#141D2E",
-        weight: isSel ? 2.5 : 1
-      });
-
-      const html = state.activeTab === "rotor"
-        ? `<div style="font-weight:700; color:#D5B893; margin-bottom:4px;">${name} (${code})</div>
-           <div>Operators: <strong>${s.count.toLocaleString()}</strong></div>
-           <div>Turbine Airframes: <strong>${s.vol.toLocaleString()}</strong></div>
-           <div style="color:#94A3B8; font-size:11px; margin-top:3px;">Part 135: ${s.f1} · FCC Pt. 87: ${s.f2}</div>`
-        : `<div style="font-weight:700; color:#D5B893; margin-bottom:4px;">${name} (${code})</div>
-           <div>Part 145 MROs: <strong>${s.count.toLocaleString()}</strong></div>
-           <div>2024–26 SDRs: <strong>${s.vol.toLocaleString()}</strong></div>
-           <div style="color:#94A3B8; font-size:11px; margin-top:3px;">A+P Rated: ${s.f1} · Bilateral: ${s.f2}</div>`;
-
-      layer.setTooltipContent(html);
-    });
   }
 
   // --- Broker CSV Export ---
@@ -2183,7 +2309,7 @@
         "account_id", "operator_name", "street_address", "city", "state", "zip_code",
         "fleet_tier", "turbine_count", "total_helis", "twin_count",
         "is_part135", "is_restricted", "restricted_missions", "has_active_fcc",
-        "models", "tail_numbers", "active_ead_ad", "active_saib", "why_now_wedge"
+        "models_clean", "models_raw", "tail_numbers", "active_ead_ad", "active_saib", "why_now_wedge"
       ];
       lines = rows.map(r => {
         const alerts = matchRotorAlerts(r.models);
@@ -2195,7 +2321,7 @@
           r.dossier_id, r.operator_name, r.street_address, r.city, r.state, r.zip_code,
           r.fleet_tier, r.turbine_count, r.total_helis, r.twin_count,
           r.is_part135 ? "Yes" : "No", r.is_restricted ? "Yes" : "No", r.restricted_missions,
-          r.has_active_fcc ? "Yes" : "No", r.models, r.tail_numbers, mand, saib, wedge
+          r.has_active_fcc ? "Yes" : "No", r._cleanModels.join(", "), r.models, r.tail_numbers, mand, saib, wedge
         ].map(csvCell).join(",");
       });
     } else {
@@ -2352,7 +2478,7 @@
           table: {
             widths: [110, "*"],
             body: [
-              [{ text: "Airframe Models", bold: true, fontSize: 8.5, color: MUTED }, { text: txt(r.models), fontSize: 8.5, color: INK }],
+              [{ text: "Airframe Models", bold: true, fontSize: 8.5, color: MUTED }, { text: txt(r._cleanModels.join(", ") || r.models), fontSize: 8.5, color: INK }],
               ...(unmasked && r.tail_numbers ? [[{ text: "FAA Tail Numbers", bold: true, fontSize: 8.5, color: MUTED }, { text: txt(r.tail_numbers), fontSize: 8.5, color: INK }]] : []),
               [{ text: "Mission Triggers", bold: true, fontSize: 8.5, color: MUTED }, {
                 text: [
@@ -2535,15 +2661,14 @@
   $("drawerCloseBtn").addEventListener("click", closeDrawer);
   $("drawerBackdrop").addEventListener("click", closeDrawer);
 
-  $("drStateBtn").addEventListener("click", () => {
+  $("drZoomBtn").addEventListener("click", () => {
     const pool = state.activeTab === "rotor" ? state.rotorRows : state.mroRows;
     const r = pool.find(x => String(x.dossier_id) === String(state.selectedId));
-    if (!r || !r.state) return;
-    $("stateFilter").value = r.state;
-    closeDrawer();
+    if (!r || !r._coord || !map) return;
     if (!state.mapOpen) $("mapToggleBtn").click();
-    applyFilters();
+    closeDrawer();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    map.flyTo([r._coord.lat, r._coord.lng], r._coord.exact ? 11 : 7, { duration: 0.7 });
   });
 
   $("drCopyBtn").addEventListener("click", () => {
@@ -2560,7 +2685,7 @@
       ? [
           `AVIATION ACCOUNT BRIEF: ${unmasked ? txt(r.operator_name, r.dossier_id) : r.dossier_id} (${txt(r.state)})`,
           `FLEET: ${Number(r.turbine_count || 0)} Turbines / ${Number(r.total_helis || 0)} Total (${Number(r.twin_count || 0)} Twin) | TIER: ${txt(r.fleet_tier)}`,
-          `AIRFRAMES: ${txt(r.models)}${unmasked && r.tail_numbers ? ` | TAILS: ${r.tail_numbers}` : ""}`,
+          `AIRFRAMES: ${txt(r._cleanModels.join(", ") || r.models)}${unmasked && r.tail_numbers ? ` | TAILS: ${r.tail_numbers}` : ""}`,
           `TRIGGERS: ${[r.is_part135 ? "Part 135" : null, r.is_restricted ? `Restricted (${txt(r.restricted_missions, "SPM")})` : null, r.has_active_fcc ? "FCC Pt. 87" : null].filter(Boolean).join(" + ") || "Utility"}`,
           `FAA DIRECTIVES: ${alerts.length ? alerts.map(a => `${a.doc_number} (${a.alert_type})`).join(", ") : "None matched"}`,
           `WHY NOW: ${wedge}`
@@ -2586,30 +2711,17 @@
     if (r) downloadAviationPdf(state.activeTab, r);
   });
 
-  // Heatmap Controls
-  $("metricCountBtn").addEventListener("click", () => {
-    state.heatMetric = "count";
-    $("metricCountBtn").classList.add("active");
-    $("metricVolBtn").classList.remove("active");
-    updateHeatmap();
-  });
-
-  $("metricVolBtn").addEventListener("click", () => {
-    state.heatMetric = "volume";
-    $("metricVolBtn").classList.add("active");
-    $("metricCountBtn").classList.remove("active");
-    updateHeatmap();
-  });
-
+  // Map Toggle
   $("mapToggleBtn").addEventListener("click", () => {
     state.mapOpen = !state.mapOpen;
-    $("srMapContainer").classList.toggle("collapsed", !state.mapOpen);
+    $("aviationMap").classList.toggle("collapsed", !state.mapOpen);
+    $("mapLegendBar").style.display = state.mapOpen ? "flex" : "none";
     $("mapToggleBtn").textContent = state.mapOpen ? "Hide Map" : "Show Map";
-    if (state.mapOpen && mapInstance) {
+    if (state.mapOpen && map) {
       setTimeout(() => {
-        mapInstance.invalidateSize();
-        if (state.mapDirty) updateHeatmap();
-      }, 50);
+        map.invalidateSize();
+        renderMapPins();
+      }, 60);
     }
   });
 
@@ -2634,6 +2746,7 @@
   (async () => {
     renderAuthBar();
     initMap();
+    updateMapChrome();
     await loadAlerts();
     try {
       await loadAllData();
