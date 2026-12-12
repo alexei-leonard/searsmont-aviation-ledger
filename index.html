@@ -10,7 +10,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
   :root {
     --bg: #141D2E;
@@ -19,12 +19,39 @@
     --tan: #D5B893;
     --tan-hover: #E5C9A3;
     --oxblood: #8C2D33;
-    --rose: #E28B8B;
+    --rose: #E8836B;
+    --green: #34D399;
     --ink: #F1F5F9;
     --ink-muted: #94A3B8;
     --ink-dim: #617891;
     --border: rgba(97, 120, 145, 0.28);
     --border-strong: rgba(97, 120, 145, 0.45);
+
+    /* Standardized Trigger Pill Palette (Matches Auctions & WA Contractors) */
+    --tp-red: #F3B3B3;
+    --tp-red-bg: rgba(140, 45, 51, 0.42);
+    --tp-red-bd: rgba(232, 131, 107, 0.50);
+
+    --tp-green: #6EE7B7;
+    --tp-green-bg: rgba(16, 185, 129, 0.16);
+    --tp-green-bd: rgba(52, 211, 153, 0.40);
+
+    --tp-blue: #93C5FD;
+    --tp-blue-bg: rgba(59, 130, 246, 0.16);
+    --tp-blue-bd: rgba(147, 197, 253, 0.35);
+
+    --tp-purple: #D8B4FE;
+    --tp-purple-bg: rgba(168, 85, 247, 0.16);
+    --tp-purple-bd: rgba(216, 180, 254, 0.36);
+
+    --tp-amber: #E5C9A3;
+    --tp-amber-bg: rgba(180, 125, 65, 0.20);
+    --tp-amber-bd: rgba(213, 184, 147, 0.38);
+
+    --tp-slate: #94A3B8;
+    --tp-slate-bg: rgba(97, 120, 145, 0.18);
+    --tp-slate-bd: rgba(97, 120, 145, 0.35);
+
     --topbar-h: 60px;
     color-scheme: dark;
   }
@@ -45,13 +72,13 @@
     position: sticky;
     top: 0;
     z-index: 50;
-    background: rgba(20, 29, 46, 0.92);
+    background: rgba(20, 29, 46, 0.94);
     backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border);
     padding: 12px 18px;
   }
   .topbar-inner {
-    max-width: 1320px;
+    max-width: 1380px;
     margin: 0 auto;
     display: flex;
     align-items: center;
@@ -115,7 +142,7 @@
     justify-content: center;
     gap: 6px;
     padding: 7px 12px;
-    border-radius: 7px;
+    border-radius: 6px;
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;
@@ -123,7 +150,7 @@
     cursor: pointer;
     transition: all 0.15s ease;
     border: 1px solid var(--border-strong);
-    background: rgba(255, 255, 255, 0.04);
+    background: transparent;
     color: var(--ink);
     white-space: nowrap;
   }
@@ -145,14 +172,14 @@
 
   /* Layout */
   .wrap {
-    max-width: 1320px;
+    max-width: 1380px;
     margin: 0 auto;
-    padding: 28px 20px 64px;
+    padding: 24px 20px 64px;
   }
-  .hero-head { margin-bottom: 20px; }
+  .hero-head { margin-bottom: 18px; }
   h1 {
     margin: 0;
-    font-size: clamp(25px, 3.1vw, 36px);
+    font-size: clamp(25px, 3.1vw, 35px);
     letter-spacing: -0.025em;
     line-height: 1.12;
   }
@@ -161,7 +188,7 @@
     margin: 8px 0 0;
     color: var(--ink-muted);
     font-size: 14px;
-    max-width: 760px;
+    max-width: 780px;
     line-height: 1.55;
   }
 
@@ -173,7 +200,7 @@
     border-radius: 10px;
     padding: 4px;
     gap: 4px;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
   }
   .tab-btn {
     display: inline-flex;
@@ -201,7 +228,8 @@
     font-size: 11px;
     padding: 2px 7px;
     border-radius: 999px;
-    background: rgba(20, 29, 46, 0.25);
+    background: rgba(20, 29, 46, 0.45);
+    font-variant-numeric: tabular-nums;
   }
   .tab-btn.active .tab-count { background: rgba(20, 29, 46, 0.18); color: var(--bg); }
 
@@ -209,43 +237,120 @@
   .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-    margin-bottom: 18px;
+    gap: 12px;
+    margin-bottom: 14px;
   }
   .kpi-card {
-    background: var(--bg-card);
+    background: var(--bg-elevated);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 15px 18px;
+    border-radius: 7px;
+    padding: 13px 16px;
   }
   .kpi-label {
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10.5px;
-    color: var(--ink-dim);
+    font-size: 9.5px;
+    color: var(--ink-muted);
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
   }
   .kpi-val {
-    font-size: 26px;
-    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 24px;
+    font-weight: 600;
     margin-top: 4px;
     color: #fff;
+    font-variant-numeric: tabular-nums;
   }
   .kpi-val.tan { color: var(--tan); }
   .kpi-val.rose { color: var(--rose); }
 
+  /* U.S. Heatmap Card (Positioned Above Controls — Same Flow as Auctions & Contractors) */
+  .map-card {
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .map-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 15px;
+    border-bottom: 1px solid rgba(97, 120, 145, 0.24);
+    background: rgba(20, 29, 46, 0.72);
+  }
+  .map-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--tan);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .map-hint {
+    color: var(--ink-muted);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12px;
+  }
+  .map-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .map-btn {
+    background: var(--bg);
+    color: var(--ink-muted);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .map-btn.active {
+    background: rgba(213, 184, 147, 0.16);
+    color: var(--tan);
+    border-color: var(--tan);
+  }
+  .map-btn:hover { color: #fff; border-color: var(--tan); }
+  .map-legend { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-muted); }
+  .map-swatch { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+  #srMapContainer { height: 350px; width: 100%; background: var(--bg); position: relative; }
+  #srMapContainer.collapsed { display: none; }
+  .leaflet-container { background: var(--bg) !important; font-family: inherit !important; }
+  .leaflet-interactive:focus { outline: none; }
+  .sr-tooltip {
+    background: var(--bg) !important;
+    border: 1px solid rgba(213, 184, 147, 0.45) !important;
+    color: var(--ink) !important;
+    border-radius: 6px !important;
+    padding: 8px 11px !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+    font-size: 12px !important;
+  }
+  .sr-tooltip::before { display: none !important; }
+
   /* Controls Bar */
   .controls {
     background: var(--bg-elevated);
-    border: 1px solid var(--border-strong);
-    border-radius: 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
     padding: 13px 16px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
   }
   .control-group {
     display: flex;
@@ -257,32 +362,38 @@
     background: var(--bg);
     border: 1px solid var(--border-strong);
     color: var(--ink);
-    border-radius: 8px;
-    padding: 8px 12px;
+    border-radius: 5px;
+    padding: 8px 11px;
     font-family: inherit;
     font-size: 13px;
     outline: none;
   }
   select:focus, input[type="text"]:focus { border-color: var(--tan); }
-  input[type="text"] { min-width: 250px; }
+  input[type="text"] { flex: 1 1 260px; min-width: 220px; }
 
   .pill {
-    padding: 7px 11px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.03);
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
     color: var(--ink-muted);
     font-family: 'IBM Plex Mono', monospace;
     font-size: 11px;
+    font-weight: 500;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
   }
-  .pill:hover { color: #fff; border-color: var(--border-strong); }
+  .pill:hover { color: #fff; border-color: var(--tan); }
   .pill.active {
     background: rgba(213, 184, 147, 0.16);
     border-color: var(--tan);
     color: var(--tan);
+  }
+  .pill.active-red {
+    background: var(--tp-red-bg);
+    border-color: var(--tp-red-bd);
+    color: var(--tp-red);
   }
 
   .csv-btn {
@@ -292,7 +403,7 @@
     background: var(--bg);
     color: var(--tan);
     border: 1px solid rgba(213, 184, 147, 0.48);
-    border-radius: 8px;
+    border-radius: 5px;
     padding: 8px 12px;
     font-family: 'IBM Plex Mono', monospace;
     font-size: 11.5px;
@@ -300,126 +411,40 @@
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
+    margin-left: auto;
   }
   .csv-btn:hover { background: rgba(213, 184, 147, 0.14); border-color: var(--tan); color: #fff; }
   .csv-btn.locked { color: var(--ink-muted); border-color: var(--border-strong); }
   .csv-btn.locked:hover { color: var(--tan); border-color: rgba(213, 184, 147, 0.55); }
 
-  /* U.S. Heatmap Card */
-  .map-card {
-    position: relative;
-    z-index: 1;
-    isolation: isolate;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    margin-bottom: 16px;
-    overflow: hidden;
-  }
-  .map-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 11px 16px;
-    border-bottom: 1px solid rgba(97, 120, 145, 0.22);
-    background: rgba(20, 29, 46, 0.65);
-  }
-  .map-title {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11.5px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--tan);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .map-hint {
-    color: var(--ink-dim);
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-weight: 400;
-    text-transform: none;
-    letter-spacing: 0;
-    font-size: 12px;
-  }
-  .map-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .map-btn {
-    background: transparent;
-    color: var(--ink-muted);
-    border: 1px solid var(--border-strong);
-    border-radius: 6px;
-    padding: 5px 10px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .map-btn.active {
-    background: rgba(213, 184, 147, 0.16);
-    color: var(--tan);
-    border-color: var(--tan);
-  }
-  .map-btn:hover { color: #fff; border-color: rgba(213, 184, 147, 0.6); }
-  .map-legend { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-muted); }
-  .map-swatch { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
-  #srMapContainer { height: 360px; width: 100%; background: var(--bg); position: relative; }
-  #srMapContainer.collapsed { display: none; }
-  .leaflet-container { background: var(--bg) !important; font-family: inherit !important; }
-  .leaflet-interactive:focus { outline: none; }
-  .sr-tooltip {
-    background: var(--bg) !important;
-    border: 1px solid rgba(213, 184, 147, 0.45) !important;
-    color: var(--ink) !important;
-    border-radius: 8px !important;
-    padding: 8px 11px !important;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
-    font-size: 12px !important;
-  }
-  .sr-tooltip::before { display: none !important; }
-
-  /* Table Shell, Sticky Header & Pagers */
-  .table-shell {
-    background: var(--bg-card);
-    border: 1px solid var(--border-strong);
-    border-radius: 14px;
-    overflow: visible;
-  }
-  .table-scroll { overflow: visible; }
-  @media (max-width: 1023px) {
-    .table-shell { overflow: hidden; }
-    .table-scroll { overflow: auto; max-height: 72vh; }
-    thead th { top: 0 !important; }
-  }
+  /* Pagers & Table Shell */
   .pager-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 10px;
-    padding: 10px 16px;
+    padding: 9px 16px;
     background: var(--bg-elevated);
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 11.5px;
+    font-size: 11px;
     color: var(--ink-muted);
   }
   .pager-bar.top {
-    border-radius: 13px 13px 0 0;
-    border-bottom: 1px solid var(--border);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 7px 7px 0 0;
   }
   .pager-bar.bottom {
-    border-radius: 0 0 13px 13px;
     border-top: 1px solid var(--border);
+    border-radius: 0 0 7px 7px;
   }
   .pg-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .pg-btn {
     background: var(--bg);
     color: var(--ink);
     border: 1px solid var(--border-strong);
-    border-radius: 6px;
+    border-radius: 4px;
     padding: 5px 10px;
     font-size: 11px;
     font-weight: 600;
@@ -434,19 +459,32 @@
     background: var(--bg);
     color: var(--ink);
     border: 1px solid var(--border-strong);
-    border-radius: 6px;
-    padding: 5px 8px;
+    border-radius: 4px;
+    padding: 4px 8px;
     font-size: 11px;
     font-family: 'IBM Plex Mono', monospace;
     margin-left: 4px;
     cursor: pointer;
   }
 
+  .table-shell {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 0 0 7px 7px;
+    overflow: visible;
+  }
+  .table-scroll { overflow: visible; }
+  @media (max-width: 1040px) {
+    .table-shell { overflow: hidden; }
+    .table-scroll { overflow: auto; max-height: 74vh; }
+    thead th { top: 0 !important; }
+  }
+
   table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: 13px;
+    font-size: 12.5px;
   }
   thead th {
     position: -webkit-sticky;
@@ -455,59 +493,67 @@
     z-index: 30;
     text-align: left;
     padding: 12px 14px;
-    background: var(--bg-elevated);
+    background: var(--bg-card);
     border-bottom: 1px solid rgba(213, 184, 147, 0.32);
     font-family: 'IBM Plex Mono', monospace;
     font-size: 10.5px;
-    letter-spacing: 0.06em;
+    font-weight: 600;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--tan);
     white-space: nowrap;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
   }
   tbody td {
-    padding: 12px 14px;
+    padding: 11px 14px;
     border-bottom: 1px solid var(--border);
     vertical-align: middle;
   }
-  tbody tr.data-row { cursor: pointer; transition: background 0.14s ease; }
-  tbody tr.data-row:hover { background: rgba(255, 255, 255, 0.03); }
-  tbody tr.data-row.is-open { background: rgba(213, 184, 147, 0.08); }
-  .row-caret {
-    display: inline-block;
-    width: 14px;
-    color: var(--tan);
-    font-size: 11px;
-    margin-right: 4px;
-    transition: transform 0.15s ease;
-    user-select: none;
-  }
-  tr.is-open .row-caret { transform: rotate(90deg); }
+  tbody tr.data-row { cursor: pointer; transition: background 0.12s ease; }
+  tbody tr.data-row:hover { background: var(--bg-card); }
+  tbody tr.data-row.is-selected { background: rgba(213, 184, 147, 0.12); }
 
-  /* Badges */
-  .badge {
-    display: inline-block;
-    padding: 3px 7px;
-    border-radius: 5px;
+  /* Account Cell (Matches Auctions & WA Contractors) */
+  .acct-name { font-weight: 600; font-size: 13px; color: var(--ink); }
+  .acct-locked {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10.5px;
-    margin-right: 4px;
-    margin-bottom: 2px;
-    white-space: nowrap;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    color: #CBD5E1;
+    background: var(--bg-card);
+    border: 1px dashed var(--border-strong);
   }
-  .b-p135 { background: rgba(97, 120, 145, 0.30); color: #CBD5E1; border: 1px solid rgba(97, 120, 145, 0.55); }
-  .b-spm  { background: rgba(99, 32, 36, 0.55); color: #F3B3B3; border: 1px solid rgba(180, 68, 74, 0.45); }
-  .b-fcc  { background: rgba(111, 77, 56, 0.40); color: var(--tan); border: 1px solid rgba(213, 184, 147, 0.35); }
-  .b-state { background: #25344F; color: #CBD5E1; border: 1px solid rgba(97, 120, 145, 0.4); }
-  .b-ead  { background: rgba(140, 45, 51, 0.55); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.5); font-weight: 600; }
-  .b-ad   { background: rgba(158, 83, 26, 0.42); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.42); }
-  .b-saib { background: rgba(97, 120, 145, 0.28); color: var(--tan); border: 1px solid rgba(213, 184, 147, 0.32); }
-  .alert-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .acct-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 3px; }
+
+  /* Standardized Trigger Pills */
+  .tp {
+    display: inline-flex;
+    align-items: center;
+    padding: 2.5px 7px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    margin: 2px 3px 2px 0;
+  }
+  .tp-red    { background: var(--tp-red-bg);    color: var(--tp-red);    border: 1px solid var(--tp-red-bd);    font-weight: 600; }
+  .tp-green  { background: var(--tp-green-bg);  color: var(--tp-green);  border: 1px solid var(--tp-green-bd);  font-weight: 600; }
+  .tp-blue   { background: var(--tp-blue-bg);   color: var(--tp-blue);   border: 1px solid var(--tp-blue-bd);   font-weight: 600; }
+  .tp-purple { background: var(--tp-purple-bg); color: var(--tp-purple); border: 1px solid var(--tp-purple-bd); font-weight: 600; }
+  .tp-amber  { background: var(--tp-amber-bg);  color: var(--tp-amber);  border: 1px solid var(--tp-amber-bd);  font-weight: 600; }
+  .tp-slate  { background: var(--tp-slate-bg);  color: var(--tp-slate);  border: 1px solid var(--tp-slate-bd); }
+  .alert-strip { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 5px; }
 
   .unlock-link {
     display: inline-block;
     padding: 5px 10px;
-    border-radius: 6px;
+    border-radius: 5px;
     border: 1px solid var(--border-strong);
     color: var(--tan);
     text-decoration: none;
@@ -517,110 +563,127 @@
   }
   .unlock-link:hover { background: rgba(213, 184, 147, 0.14); border-color: var(--tan); }
 
-  /* Expanded Pre-Bind Risk Analysis Drawer */
-  tr.detail-row td {
-    padding: 0 14px 16px;
+  /* Slide-Out Account Brief Drawer (Exact Auctions & WA Contractors Replica) */
+  .drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    background: rgba(10, 15, 26, 0.52);
+    backdrop-filter: blur(2px);
+  }
+  .drawer-backdrop.open { display: block; }
+  .brief-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(520px, 100vw);
+    z-index: 200;
     background: var(--bg);
-    border-bottom: 1px solid rgba(213, 184, 147, 0.3);
-  }
-  .prebind-panel {
-    background: var(--bg-elevated);
-    border: 1px solid rgba(213, 184, 147, 0.32);
-    border-left: 3px solid var(--tan);
-    border-radius: 8px;
-    padding: 16px 18px;
-    margin-top: 4px;
-  }
-  .pb-head {
+    border-left: 1px solid rgba(213, 184, 147, 0.40);
+    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.65);
+    transform: translateX(100%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     display: flex;
-    align-items: center;
+    flex-direction: column;
+  }
+  .brief-drawer.open { transform: translateX(0); }
+  .drawer-head {
+    padding: 18px 20px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .pb-title {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--tan);
-  }
-  .pb-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .pb-tier {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10.5px;
-    font-weight: 600;
-    padding: 3px 9px;
-    border-radius: 4px;
-    background: rgba(213, 184, 147, 0.14);
-    color: var(--tan);
-    border: 1px solid rgba(213, 184, 147, 0.35);
-  }
-  .pb-tier.high {
-    background: rgba(140, 45, 51, 0.45);
-    color: #FCA5A5;
-    border-color: rgba(239, 68, 68, 0.45);
-  }
-  .pb-trig {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10.5px;
-    padding: 3px 9px;
-    border-radius: 4px;
-    background: var(--bg);
-    color: #CBD5E1;
-    border: 1px solid var(--border-strong);
-  }
-  .pb-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
     gap: 12px;
-    margin-bottom: 14px;
   }
-  .pb-box {
+  .drawer-close {
     background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 12px 14px;
+    color: var(--ink-muted);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
   }
-  .pb-box-h {
+  .drawer-close:hover { color: var(--tan); border-color: var(--tan); }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .dr-box {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 13px 15px;
+  }
+  .dr-box-h {
     font-family: 'IBM Plex Mono', monospace;
     font-size: 10px;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
     color: var(--tan);
-    margin-bottom: 9px;
+    padding-bottom: 7px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(97, 120, 145, 0.22);
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
-  .pb-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
-  .pb-k {
+  .dr-kv {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+  }
+  .dr-k {
     font-family: 'IBM Plex Mono', monospace;
     font-size: 9.5px;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-    letter-spacing: 0.04em;
-  }
-  .pb-v { font-size: 13px; font-weight: 600; color: var(--ink); margin-top: 2px; }
-  .pb-v.accent { color: var(--tan); }
-  .pb-v.danger { color: #FCA5A5; }
-  .pb-subline {
-    margin-top: 9px;
-    padding-top: 8px;
-    border-top: 1px solid rgba(97, 120, 145, 0.2);
-    font-size: 11px;
     color: var(--ink-muted);
-    line-height: 1.4;
+    text-transform: uppercase;
+  }
+  .dr-v {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-top: 2px;
+    word-break: break-word;
+  }
+  .dr-v a { color: var(--tan); text-decoration: none; }
+  .dr-v a:hover { text-decoration: underline; }
+  .dr-wedge {
+    background: rgba(213, 184, 147, 0.07);
+    border: 1px solid rgba(213, 184, 147, 0.32);
+    border-left: 3px solid var(--tan);
+    border-radius: 6px;
+    padding: 13px 15px;
+    font-size: 12.5px;
+    line-height: 1.58;
+    color: #E2E8F0;
+  }
+  .drawer-foot {
+    padding: 14px 20px;
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
-  .alert-list { display: flex; flex-direction: column; gap: 7px; max-height: 152px; overflow-y: auto; }
+  .alert-list { display: flex; flex-direction: column; gap: 7px; max-height: 170px; overflow-y: auto; }
   .alert-item { border-left: 2px solid var(--ink-dim); padding-left: 8px; font-size: 11.5px; line-height: 1.4; }
-  .alert-item.EAD { border-left-color: #EF4444; }
-  .alert-item.AD  { border-left-color: #F59E0B; }
-  .alert-item.SAIB { border-left-color: var(--tan); }
+  .alert-item.EAD { border-left-color: #E8836B; }
+  .alert-item.AD  { border-left-color: #D5B893; }
+  .alert-item.SAIB { border-left-color: #617891; }
   .alert-doc { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 600; color: var(--ink); }
   .alert-sub { color: var(--ink-muted); font-size: 11px; }
 
@@ -630,12 +693,12 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
-    padding: 6px 8px;
+    padding: 7px 9px;
     border-radius: 5px;
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(97, 120, 145, 0.22);
+    background: var(--bg);
+    border: 1px solid var(--border);
   }
-  .xlink-name { font-size: 11.5px; font-weight: 600; color: var(--ink); line-height: 1.3; }
+  .xlink-name { font-size: 12px; font-weight: 600; color: var(--ink); line-height: 1.3; }
   .xlink-sub { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--ink-muted); margin-top: 2px; }
   .xlink-jump {
     flex-shrink: 0;
@@ -643,62 +706,13 @@
     color: var(--tan);
     border: 1px solid rgba(213, 184, 147, 0.4);
     border-radius: 4px;
-    padding: 3px 7px;
+    padding: 4px 8px;
     font-family: 'IBM Plex Mono', monospace;
     font-size: 10px;
     cursor: pointer;
     transition: all 0.15s ease;
   }
   .xlink-jump:hover { background: rgba(213, 184, 147, 0.16); border-color: var(--tan); }
-
-  .pb-wedge {
-    background: var(--bg);
-    border: 1px solid rgba(213, 184, 147, 0.26);
-    border-radius: 6px;
-    padding: 12px 14px;
-    margin-bottom: 12px;
-  }
-  .pb-wedge-h {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    color: var(--tan);
-    text-transform: uppercase;
-    margin-bottom: 6px;
-  }
-  .pb-wedge-body { font-size: 13px; line-height: 1.55; color: #E2E8F0; }
-
-  .pb-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .pb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .pb-chip {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 10.5px;
-    padding: 4px 8px;
-    border-radius: 4px;
-    background: var(--bg);
-    color: #CBD5E1;
-    border: 1px solid var(--border-strong);
-  }
-  .pb-btn-pdf {
-    background: var(--tan);
-    color: var(--bg);
-    border: 1px solid var(--tan);
-    border-radius: 6px;
-    padding: 7px 14px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .pb-btn-pdf:hover { background: var(--tan-hover); }
 
   /* Modals */
   .modal-backdrop {
@@ -719,7 +733,7 @@
     max-width: 390px;
     background: var(--bg-elevated);
     border: 1px solid var(--border-strong);
-    border-radius: 12px;
+    border-radius: 10px;
     padding: 24px;
     color: var(--ink);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
@@ -731,7 +745,7 @@
     margin-bottom: 12px;
     background: var(--bg);
     border: 1px solid var(--border-strong);
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 10px 12px;
     color: #fff;
     font-size: 13px;
@@ -861,15 +875,20 @@
     padding-top: 12px;
   }
 
-  @media (max-width: 980px) {
-    .pb-grid { grid-template-columns: 1fr; }
+  .footnote {
+    margin-top: 18px;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    line-height: 1.6;
   }
+
   @media (max-width: 900px) {
     .kpi-grid { grid-template-columns: 1fr 1fr; }
     input[type="text"] { min-width: 100%; }
   }
   @media (max-width: 768px) {
     .price-grid { grid-template-columns: 1fr; }
+    #srMapContainer { height: 290px; }
   }
 </style>
 </head>
@@ -932,18 +951,6 @@
     </div>
   </section>
 
-  <!-- Controls -->
-  <section class="controls">
-    <div class="control-group">
-      <select id="stateFilter">
-        <option value="ALL">All States</option>
-      </select>
-      <input type="text" id="searchInput" placeholder="Search model (AS350, UH-60), mission, or ID…" />
-      <button type="button" class="csv-btn locked" id="csvExportBtn">🔒 Export CSV</button>
-    </div>
-    <div class="control-group" id="pillGroup"></div>
-  </section>
-
   <!-- U.S. Concentration Heatmap -->
   <section class="map-card" id="srMapCard">
     <div class="map-header">
@@ -968,15 +975,29 @@
     <div id="srMapContainer"></div>
   </section>
 
+  <!-- Controls -->
+  <section class="controls">
+    <div class="control-group">
+      <input type="text" id="searchInput" placeholder="Search model (AS350, UH-60), mission, or account…" />
+      <select id="stateFilter">
+        <option value="ALL">All States</option>
+      </select>
+      <button type="button" class="csv-btn locked" id="csvExportBtn">🔒 Export CSV</button>
+    </div>
+    <div class="control-group" id="pillGroup"></div>
+  </section>
+
+  <!-- Top Pagination Bar -->
+  <div class="pager-bar top" id="topPager"></div>
+
   <!-- Data Table -->
   <section class="table-shell">
-    <div class="pager-bar top" id="topPager"></div>
     <div class="table-scroll">
       <table>
         <thead id="tableHead"></thead>
         <tbody id="tableBody">
           <tr>
-            <td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);">
+            <td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);" class="mono">
               Loading 50-state FAA / FCC aviation index…
             </td>
           </tr>
@@ -985,7 +1006,32 @@
     </div>
     <div class="pager-bar bottom" id="bottomPager"></div>
   </section>
+
+  <p class="footnote">
+    Data sourced from FAA Civil Aviation Registry, Part 135 operator rosters, 14 CFR 21.25 Restricted/SPM filings, FAA Part 145 repair station certificates, 2024–2026 FAA Service Difficulty Reports (SDRs), FAA Emergency/Mandatory Directives (EAD/AD/SAIB), and FCC Part 87 ground-station licenses. Click any row to open the Account Brief drawer. Direct inquiries: <span class="mono" style="color:var(--tan);">searsmontrisk@gmail.com</span>.
+  </p>
 </main>
+
+<!-- Slide-Out Account Brief Drawer (Matches Auctions & WA Contractors) -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="brief-drawer" id="briefDrawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <div class="mono" id="drEyebrow" style="font-size:10px; color:var(--tan); letter-spacing:0.1em; text-transform:uppercase;">ACCOUNT BRIEF</div>
+      <h2 id="drTitle" style="margin:4px 0 4px; font-size:19px; line-height:1.2; color:#fff;">—</h2>
+      <div id="drSub" style="font-size:12px; color:var(--ink-muted);">—</div>
+    </div>
+    <button type="button" class="drawer-close" id="drawerCloseBtn" aria-label="Close Account Brief">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot">
+    <div style="display:flex; gap:7px; flex-wrap:wrap;">
+      <button type="button" class="btn" id="drStateBtn">Filter State</button>
+      <button type="button" class="btn" id="drCopyBtn">Copy Brief</button>
+    </div>
+    <button type="button" class="btn btn-primary" id="drPdfBtn">↓ Placement Brief PDF</button>
+  </div>
+</aside>
 
 <!-- Broker Login Modal -->
 <div class="modal-backdrop" id="loginBackdrop">
@@ -1026,7 +1072,7 @@
           <li>Fleet tail, avionics &amp; FCC trigger view</li>
           <li>CSV export of unlocked accounts</li>
         </ul>
-        <a href="mailto:access@searsmontrisk.com?subject=Searsmont%20Risk%20Aviation%20-%20Request%20Producer%20Access" class="tier-btn">Request Producer Access</a>
+        <a href="mailto:searsmontrisk@gmail.com?subject=Searsmont%20Risk%20Aviation%20-%20Request%20Producer%20Access" class="tier-btn">Request Producer Access</a>
       </div>
 
       <div class="price-card featured">
@@ -1043,7 +1089,7 @@
           <li>Part 133 / 135 / 137 &amp; MRO distress filters</li>
           <li>Shared aviation desk vault &amp; CSV export</li>
         </ul>
-        <a href="mailto:access@searsmontrisk.com?subject=Searsmont%20Risk%20Aviation%20-%20Request%20Desk%20Access" class="tier-btn solid">Request Desk Access</a>
+        <a href="mailto:searsmontrisk@gmail.com?subject=Searsmont%20Risk%20Aviation%20-%20Request%20Desk%20Access" class="tier-btn solid">Request Desk Access</a>
       </div>
 
       <div class="price-card">
@@ -1059,7 +1105,7 @@
           <li>Custom FAA / FCC underwriting clock alerts</li>
           <li>Multi-seat MGA onboarding &amp; rate lock</li>
         </ul>
-        <a href="mailto:access@searsmontrisk.com?subject=Searsmont%20Risk%20Aviation%20-%20Book%20MGA%20Walkthrough" class="tier-btn">Book MGA Walkthrough</a>
+        <a href="mailto:searsmontrisk@gmail.com?subject=Searsmont%20Risk%20Aviation%20-%20Book%20MGA%20Walkthrough" class="tier-btn">Book MGA Walkthrough</a>
       </div>
     </div>
     <div class="price-footer">
@@ -1105,7 +1151,7 @@
     filtered: [],
     page: 0,
     pageSize: 25,
-    expandedId: null,
+    selectedId: null,
     rotorFlags: { p135: false, spm: false, twin: false, fcc: false, mandatory: false, saib: false, excludeTrustees: false },
     mroFlags: { sdr: false, afpp: false, bilateral: false, highvol: false },
     heatMetric: "count", // "count" | "volume"
@@ -1114,7 +1160,7 @@
   };
 
   let mapInstance = null;
-  const stateLayers = new Map(); // stateCode -> { layer, name }
+  const stateLayers = new Map();
   let searchTimer = null;
 
   const $ = id => document.getElementById(id);
@@ -1138,7 +1184,7 @@
     return s || fallback;
   }
 
-  // --- Sync Sticky Table Header Offset with Topbar Height ---
+  // --- Sync Sticky Table Header Offset ---
   function syncTopbarHeight() {
     const bar = $("topbar");
     if (bar) document.documentElement.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
@@ -1318,8 +1364,9 @@
     const rotorTable = unmasked ? "us_aviation_operators" : "us_aviation_teaser";
     const mroTable   = unmasked ? "us_mro_facilities"     : "us_mro_teaser";
 
-    state.expandedId = null;
-    $("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);">Loading ${unmasked ? "unmasked broker" : "public teaser"} index…</td></tr>`;
+    closeDrawer();
+    state.selectedId = null;
+    $("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);" class="mono">Loading ${unmasked ? "unmasked broker" : "public teaser"} index…</td></tr>`;
 
     state.rotorRows = await fetchPaginated(rotorTable, "turbine_count.desc,twin_count.desc,dossier_id.asc", unmasked);
     $("countRotor").textContent = state.rotorRows.length.toLocaleString();
@@ -1332,9 +1379,8 @@
 
     if (state.activeTab === "mro") {
       switchTab("mro");
-    } else if (state.expandedId) {
-      // Refresh open Rotorcraft drawer once background MRO batch finishes loading
-      renderTable();
+    } else if ($("briefDrawer").classList.contains("open") && state.selectedId) {
+      openDrawer(state.selectedId);
     }
   }
 
@@ -1358,34 +1404,35 @@
     if (state.activeTab === "rotor") {
       const f = state.rotorFlags;
       const pills = [
-        ["p135", "Part 135", f.p135],
-        ["spm", "Restricted / SPM", f.spm],
-        ["twin", "Twin-Turbine", f.twin],
-        ["fcc", "FCC Part 87", f.fcc],
-        ["mandatory", "EAD / AD Active", f.mandatory],
-        ["saib", "SAIB Advisory", f.saib]
+        ["p135", "Part 135", f.p135, false],
+        ["spm", "Restricted / SPM", f.spm, true],
+        ["twin", "Twin-Turbine", f.twin, false],
+        ["fcc", "FCC Part 87", f.fcc, false],
+        ["mandatory", "EAD / AD Active", f.mandatory, true],
+        ["saib", "SAIB Advisory", f.saib, false]
       ];
-      if (isBrokerView()) pills.push(["excludeTrustees", "Exclude Trustees", f.excludeTrustees]);
-      group.innerHTML = pills.map(([key, label, active]) =>
-        `<button type="button" class="pill ${active ? "active" : ""}" data-flag="${key}">${label}</button>`
+      if (isBrokerView()) pills.push(["excludeTrustees", "Exclude Trustees", f.excludeTrustees, false]);
+      group.innerHTML = pills.map(([key, label, active, isRed]) =>
+        `<button type="button" class="pill ${active ? (isRed ? "active-red" : "active") : ""}" data-flag="${key}">${label}</button>`
       ).join("");
     } else {
       const f = state.mroFlags;
       const pills = [
-        ["sdr", "Active SDRs", f.sdr],
-        ["afpp", "Airframe + Powerplant", f.afpp],
-        ["bilateral", "Bilateral (EASA/TCCA)", f.bilateral],
-        ["highvol", "High-Volume Active", f.highvol]
+        ["sdr", "Active SDRs", f.sdr, true],
+        ["afpp", "Airframe + Powerplant", f.afpp, false],
+        ["bilateral", "Bilateral (EASA/TCCA)", f.bilateral, false],
+        ["highvol", "High-Volume Active", f.highvol, false]
       ];
-      group.innerHTML = pills.map(([key, label, active]) =>
-        `<button type="button" class="pill ${active ? "active" : ""}" data-flag="${key}">${label}</button>`
+      group.innerHTML = pills.map(([key, label, active, isRed]) =>
+        `<button type="button" class="pill ${active ? (isRed ? "active-red" : "active") : ""}" data-flag="${key}">${label}</button>`
       ).join("");
     }
   }
 
   function switchTab(tab, opts = {}) {
     state.activeTab = tab;
-    state.expandedId = null;
+    closeDrawer();
+    state.selectedId = null;
     const unmasked = isBrokerView();
 
     $("tabRotor").classList.toggle("active", tab === "rotor");
@@ -1398,15 +1445,15 @@
         ? "BROKER PORTAL ACTIVE — Full unmasked operator entities, physical addresses, tail numbers, FAA directives/SAIBs, and live FCC Part 87 ground station matches."
         : "50-state mid-market commercial helicopter fleets (1–15 airframes) cross-matched across FAA Civil Aviation Registry, Part 135 certificates, Restricted/SPM missions (14 CFR 21.25), and active FCC Part 87 licenses. Entities masked for broker exclusivity.";
       $("searchInput").placeholder = unmasked
-        ? "Search operator name, N-number, city, model (AS350), or ID…"
-        : "Search model (AS350, UH-60), mission, or ID…";
+        ? "Search account, N-number, city, model (AS350), or ID…"
+        : "Search model (AS350, UH-60), mission, or account…";
       $("kpiLabel1").textContent = "Matching Operators";
       $("kpiLabel2").textContent = "Turbine Airframes";
       $("kpiLabel3").textContent = "Part 135 Certificated";
       $("kpiLabel4").textContent = "Restricted / SPM (Fire/Ag)";
       $("tableHead").innerHTML = `
         <tr>
-          <th>${unmasked ? "Operator &amp; Dossier" : "Dossier ID"}</th>
+          <th>${unmasked ? "Account (Unlocked)" : "Account (Locked)"}</th>
           <th>State</th>
           <th>Fleet Tier</th>
           <th>Turbines / Total</th>
@@ -1422,15 +1469,15 @@
         ? "BROKER PORTAL ACTIVE — Full unmasked Part 145 repair stations, FAA certificate numbers, physical addresses, and Accountable Manager / Liaison contacts."
         : "50-state FAA Part 145 certificated repair stations cross-matched against 2024–2026 FAA Service Difficulty Reports (SDRs) and EASA/TCCA bilateral agreements. Facility names and Accountable Manager contacts masked for broker exclusivity.";
       $("searchInput").placeholder = unmasked
-        ? "Search facility name, DBA, cert #, city, Accountable Manager, or ratings…"
-        : "Search ratings (Airframe, Powerplant, Class 3) or ID…";
+        ? "Search account, DBA, cert #, city, Accountable Manager, or ratings…"
+        : "Search ratings (Airframe, Powerplant, Class 3) or account…";
       $("kpiLabel1").textContent = "Matching MROs";
       $("kpiLabel2").textContent = "Active SDR Submitters";
       $("kpiLabel3").textContent = "Airframe + Powerplant";
       $("kpiLabel4").textContent = "Bilateral (EASA/TCCA)";
       $("tableHead").innerHTML = `
         <tr>
-          <th>${unmasked ? "Facility &amp; Dossier" : "Dossier ID"}</th>
+          <th>${unmasked ? "Account (Unlocked)" : "Account (Locked)"}</th>
           <th>State</th>
           <th>MRO Tier</th>
           <th>2024–26 SDRs</th>
@@ -1440,7 +1487,7 @@
         </tr>`;
       $("metricVolBtn").textContent = "By Active SDRs";
       if (!state.mroLoaded) {
-        $("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);">Loading U.S. Part 145 MRO facilities…</td></tr>`;
+        $("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);" class="mono">Loading U.S. Part 145 MRO facilities…</td></tr>`;
       }
       populateStateDropdown(state.mroRows);
     }
@@ -1495,7 +1542,6 @@
   function applyFilters() {
     state.filtered = filterRows(false);
     state.page = 0;
-    state.expandedId = null;
     renderKpis();
     renderTable();
     updateCsvButton();
@@ -1620,6 +1666,7 @@
   }
 
   function jumpToCrossLink(targetTab, stateCode, query) {
+    closeDrawer();
     switchTab(targetTab, { keepSearch: true });
     const sel = $("stateFilter");
     if (sel && stateCode) sel.value = stateCode;
@@ -1628,36 +1675,35 @@
     scrollToTableTop();
   }
 
-  // --- Pre-Bind Drawer Markup ---
-  function buildDetailMarkup(tab, r) {
-    const unmasked = isBrokerView();
-    const alerts = tab === "rotor" ? matchRotorAlerts(r.models) : [];
-    const nearby = getNearbyLinks(tab, r);
-    const wedge = buildAviationWedge(tab, r, alerts, nearby);
+  // --- Slide-Out Account Brief Drawer ---
+  function openDrawer(id) {
+    const pool = state.activeTab === "rotor" ? state.rotorRows : state.mroRows;
+    const r = pool.find(x => String(x.dossier_id) === String(id));
+    if (!r) return;
 
-    if (tab === "rotor") {
+    state.selectedId = String(r.dossier_id);
+    renderTable();
+
+    const unmasked = isBrokerView();
+    const isRotor = state.activeTab === "rotor";
+    const alerts = isRotor ? matchRotorAlerts(r.models) : [];
+    const nearby = getNearbyLinks(state.activeTab, r);
+    const wedge = buildAviationWedge(state.activeTab, r, alerts, nearby);
+
+    if (isRotor) {
       const eads = alerts.filter(a => a.alert_type === "EAD");
       const ads  = alerts.filter(a => a.alert_type === "AD");
       const saibs = alerts.filter(a => a.alert_type === "SAIB");
+      const trigCount = (r.is_part135 ? 1 : 0) + (r.is_restricted ? 1 : 0) + (r.has_active_fcc ? 1 : 0) + (eads.length ? 1 : 0) + (ads.length ? 1 : 0);
 
-      const chips = [];
-      if (r.is_part135) chips.push("Part 135 Charter");
-      if (r.is_restricted) chips.push(`Restricted / ${r.restricted_missions || "SPM"}`);
-      if (r.twin_count > 0) chips.push(`${r.twin_count} Twin-Turbine`);
-      if (r.has_active_fcc) chips.push("FCC Part 87 Active");
-      if (eads.length) chips.push(`${eads.length} Emergency AD`);
-      if (ads.length) chips.push(`${ads.length} Mandatory AD`);
-      if (saibs.length) chips.push(`${saibs.length} SAIB Advisory`);
-
-      const isHigh = eads.length > 0 || r.is_restricted || r.twin_count >= 2;
-      const tierLabel = isHigh
-        ? "HIGH COMPLEXITY • Hull & Excess Focus"
-        : (r.is_part135 ? "COMMERCIAL • Part 135 Fleet" : "UTILITY • Mid-Market Rotorcraft");
+      $("drEyebrow").textContent = `ROTORCRAFT · ${txt(r.state)} · ${trigCount} RISK TRIGGER${trigCount === 1 ? "" : "S"}`;
+      $("drTitle").textContent = unmasked ? txt(r.operator_name, r.dossier_id) : `Locked Account · ${r.dossier_id}`;
+      $("drSub").textContent = `${unmasked && r.city ? `${r.city}, ` : ""}${txt(r.state)} · ${txt(r.fleet_tier, "Commercial Rotorcraft")} · ${Number(r.turbine_count || 0)} Turbine${Number(r.turbine_count || 0) === 1 ? "" : "s"}`;
 
       const alertHtml = alerts.length
         ? `<div class="alert-list">${alerts.map(a => `
             <div class="alert-item ${escHtml(a.alert_type)}">
-              <div class="alert-doc">${escHtml(a.doc_number)} <span style="color:var(--ink-dim); font-weight:400;">• ${escHtml(a.effective_date)}</span></div>
+              <div class="alert-doc">${escHtml(a.doc_number)} <span style="color:var(--ink-dim); font-weight:400;">· ${escHtml(a.effective_date)}</span></div>
               <div class="alert-sub">${escHtml(a.short_title)}</div>
             </div>`).join("")}</div>`
         : `<div style="color:var(--ink-dim); font-size:12px;">No tracked EAD / AD / SAIB matches on listed airframes.</div>`;
@@ -1671,7 +1717,7 @@
                 sameCity ? `Same City (${m.city})` : (unmasked && m.city ? `${m.city}, ${m.state}` : m.state),
                 m.has_airframe && m.has_powerplant ? "A+P Rated" : (m.has_airframe ? "Airframe" : "Specialty"),
                 m.sdr_count > 0 ? `${m.sdr_count} SDRs` : "0 SDRs"
-              ].join(" • ");
+              ].join(" · ");
               const q = unmasked ? (m.agency_name || m.dossier_id) : m.dossier_id;
               return `
                 <div class="xlink-item">
@@ -1684,56 +1730,61 @@
             }).join("")}</div>`
           : `<div style="color:var(--ink-dim); font-size:12px;">No Part 145 MRO facilities indexed in ${escHtml(r.state)}.</div>`);
 
-      return `
-        <div class="prebind-panel">
-          <div class="pb-head">
-            <div class="pb-title">PRE-BIND RISK ANALYSIS — ROTORCRAFT FLEET</div>
-            <div class="pb-meta">
-              <span class="pb-tier ${isHigh ? "high" : ""}">${escHtml(tierLabel)}</span>
-              <span class="pb-trig">${chips.length} Trigger${chips.length === 1 ? "" : "s"} Active</span>
-            </div>
+      const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("Account Unlock Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Account " + r.dossier_id + " (" + r.state + " — " + r.models + ") as one of my sample accounts.\n\nAgency / License Info:\n")}`;
+      const addr = [r.street_address, r.city, r.state, r.zip_code].filter(Boolean).join(", ") || "—";
+
+      const contactBox = unmasked
+        ? `<div class="dr-kv">
+             <div><div class="dr-k">Account ID</div><div class="dr-v mono">${escHtml(r.dossier_id)}</div></div>
+             <div><div class="dr-k">State</div><div class="dr-v">${escHtml(r.state || "—")}</div></div>
+             <div style="grid-column:1 / -1;"><div class="dr-k">FAA Tail Numbers</div><div class="dr-v mono" style="font-size:11.5px; color:var(--tan);">${escHtml(r.tail_numbers || "—")}</div></div>
+             <div style="grid-column:1 / -1;"><div class="dr-k">Registered Address</div><div class="dr-v">${escHtml(addr)}</div></div>
+           </div>`
+        : `<div style="font-size:12px; color:var(--ink-muted); line-height:1.5;">
+             🔒 Operator name, registered address, and FAA tail numbers are locked on the public index.
+             <div style="margin-top:8px;"><a href="${mailto}" style="color:var(--tan); font-weight:600; text-decoration:none;">Request Unlock for ${escHtml(r.dossier_id)} &rarr;</a></div>
+           </div>`;
+
+      $("drawerBody").innerHTML = `
+        <div class="dr-box">
+          <div class="dr-box-h"><span>Fleet &amp; Operations Profile</span><span>${escHtml(r.state || "")}</span></div>
+          <div class="dr-kv">
+            <div><div class="dr-k">Turbines / Total</div><div class="dr-v mono" style="color:var(--tan);">${Number(r.turbine_count || 0)} / ${Number(r.total_helis || 0)}</div></div>
+            <div><div class="dr-k">Twin-Turbine</div><div class="dr-v mono" style="color:${r.twin_count > 0 ? "var(--rose)" : "var(--ink)"};">${Number(r.twin_count || 0)}</div></div>
+            <div><div class="dr-k">Operating Cert</div><div class="dr-v">${r.is_part135 ? `<span class="tp tp-blue">PART 135</span>` : (r.is_restricted ? `<span class="tp tp-red">RESTRICTED / SPM</span>` : `<span class="tp tp-slate">PART 91 / UTILITY</span>`)}</div></div>
+            <div><div class="dr-k">FCC Part 87</div><div class="dr-v">${r.has_active_fcc ? `<span class="tp tp-purple">ACTIVE STATION</span>` : "Unflagged"}</div></div>
+            ${r.is_restricted ? `<div style="grid-column:1 / -1;"><div class="dr-k">Restricted / SPM Missions</div><div class="dr-v" style="color:var(--tp-red);">${escHtml(r.restricted_missions || "Special Purpose")}</div></div>` : ""}
+            <div style="grid-column:1 / -1;"><div class="dr-k">Airframe Models</div><div class="dr-v mono" style="font-size:11.5px;">${escHtml(r.models || "—")}</div></div>
           </div>
-          <div class="pb-grid">
-            <div class="pb-box">
-              <div class="pb-box-h"><span>FLEET &amp; OPERATIONS</span><span>${escHtml(r.state || "")}</span></div>
-              <div class="pb-kv">
-                <div><div class="pb-k">Turbines / Total</div><div class="pb-v accent">${Number(r.turbine_count || 0)} / ${Number(r.total_helis || 0)}</div></div>
-                <div><div class="pb-k">Twin-Turbine</div><div class="pb-v ${r.twin_count > 0 ? "danger" : ""}">${Number(r.twin_count || 0)}</div></div>
-                <div><div class="pb-k">Operating Cert</div><div class="pb-v">${r.is_part135 ? "Part 135" : (r.is_restricted ? "Restricted / SPM" : "Part 91 / Utility")}</div></div>
-                <div><div class="pb-k">FCC Part 87</div><div class="pb-v">${r.has_active_fcc ? "Active Station" : "None Matched"}</div></div>
-              </div>
-              <div class="pb-subline"><span class="pb-k">Airframes: </span>${escHtml(r.models || "—")}</div>
-            </div>
-            <div class="pb-box">
-              <div class="pb-box-h"><span>FAA DIRECTIVES &amp; SAIBS</span><span>${eads.length + ads.length} Mand • ${saibs.length} Adv</span></div>
-              ${alertHtml}
-            </div>
-            <div class="pb-box">
-              <div class="pb-box-h"><span>NEARBY PART 145 MROS</span><span>${escHtml(r.state || "")} Cross-Link</span></div>
-              ${nearbyHtml}
-            </div>
-          </div>
-          <div class="pb-wedge">
-            <div class="pb-wedge-h">"WHY NOW:" UNDERWRITING CONVERSATION WEDGE</div>
-            <div class="pb-wedge-body">${escHtml(wedge)}</div>
-          </div>
-          <div class="pb-foot">
-            <div class="pb-chips">${chips.slice(0, 6).map(c => `<span class="pb-chip">${escHtml(c)}</span>`).join("")}</div>
-            <button type="button" class="pb-btn-pdf" data-pdf-id="${escHtml(r.dossier_id)}">↓ Download Placement Brief PDF</button>
-          </div>
-        </div>`;
+        </div>
+
+        <div class="dr-box">
+          <div class="dr-box-h"><span>FAA Directives &amp; SAIBs</span><span>${eads.length + ads.length} Mand · ${saibs.length} Adv</span></div>
+          ${alertHtml}
+        </div>
+
+        <div class="dr-wedge">
+          <div class="mono" style="font-size:10px; color:var(--tan); font-weight:600; letter-spacing:0.08em; margin-bottom:5px;">"WHY NOW:" UNDERWRITING WEDGE</div>
+          <div>${escHtml(wedge)}</div>
+        </div>
+
+        <div class="dr-box">
+          <div class="dr-box-h"><span>In-State Part 145 MRO Cross-Link</span><span>${escHtml(r.state || "")}</span></div>
+          ${nearbyHtml}
+        </div>
+
+        <div class="dr-box">
+          <div class="dr-box-h"><span>Account Identity &amp; Registry</span></div>
+          ${contactBox}
+        </div>
+      `;
     } else {
       const sdrs = Number(r.sdr_count || 0);
-      const chips = [];
-      if (sdrs > 0) chips.push(`Active SDRs (${sdrs})`);
-      if (r.has_airframe && r.has_powerplant) chips.push("Airframe + Powerplant");
-      else if (r.has_airframe) chips.push("Airframe Rated");
-      else if (r.has_powerplant) chips.push("Powerplant Rated");
-      if (r.has_bilateral) chips.push("EASA / TCCA Bilateral");
-      if (r.mro_tier) chips.push(r.mro_tier);
+      const trigCount = (sdrs > 0 ? 1 : 0) + (r.has_airframe && r.has_powerplant ? 1 : 0) + (r.has_bilateral ? 1 : 0);
 
-      const isHigh = sdrs >= 3 || (sdrs > 0 && r.has_bilateral);
-      const tierLabel = isHigh ? "ELEVATED EXPOSURE • Products & Hangarkeepers" : "PART 145 • Certificated Repair Station";
+      $("drEyebrow").textContent = `PART 145 MRO · ${txt(r.state)} · ${trigCount} RISK TRIGGER${trigCount === 1 ? "" : "S"}`;
+      $("drTitle").textContent = unmasked ? txt(r.agency_name, r.dossier_id) : `Locked Account · ${r.dossier_id}`;
+      $("drSub").textContent = `${unmasked && r.city ? `${r.city}, ` : ""}${txt(r.state)} · ${txt(r.mro_tier, "Certificated MRO")}`;
 
       const nearbyHtml = nearby.length
         ? `<div class="xlink-list">${nearby.map(({ item: op, sameCity }) => {
@@ -1742,7 +1793,7 @@
               sameCity ? `Same City (${op.city})` : (unmasked && op.city ? `${op.city}, ${op.state}` : op.state),
               `${op.turbine_count} Turbine${op.turbine_count === 1 ? "" : "s"}`,
               op.is_part135 ? "Part 135" : (op.is_restricted ? "Restricted" : "Utility")
-            ].join(" • ");
+            ].join(" · ");
             const q = unmasked ? (op.operator_name || op.dossier_id) : op.dossier_id;
             return `
               <div class="xlink-item">
@@ -1755,53 +1806,68 @@
           }).join("")}</div>`
         : `<div style="color:var(--ink-dim); font-size:12px;">No turbine rotorcraft operators indexed in ${escHtml(r.state)}.</div>`;
 
-      return `
-        <div class="prebind-panel">
-          <div class="pb-head">
-            <div class="pb-title">PRE-BIND RISK ANALYSIS — PART 145 MRO</div>
-            <div class="pb-meta">
-              <span class="pb-tier ${isHigh ? "high" : ""}">${escHtml(tierLabel)}</span>
-              <span class="pb-trig">${chips.length} Trigger${chips.length === 1 ? "" : "s"} Active</span>
-            </div>
+      const contactName = r.accountable_manager || r.liaison || "";
+      const contactPhone = r.am_phone || r.agency_phone || r.liaison_phone || "";
+      const contactEmail = r.am_email || r.agency_email || r.liaison_email || "";
+      const addr = [r.address, r.city, r.state, r.postal_code].filter(Boolean).join(", ") || "—";
+      const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("MRO Account Unlock Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Part 145 MRO Account " + r.dossier_id + " (" + r.state + " — " + r.mro_tier + ") including Accountable Manager contact details.\n\nAgency / License Info:\n")}`;
+
+      const contactBox = unmasked
+        ? `<div class="dr-kv">
+             <div><div class="dr-k">Accountable Manager</div><div class="dr-v">${escHtml(contactName || "—")}</div></div>
+             <div><div class="dr-k">Phone</div><div class="dr-v mono">${contactPhone ? `<a href="tel:${escHtml(contactPhone)}">${escHtml(contactPhone)}</a>` : "—"}</div></div>
+             <div style="grid-column:1 / -1;"><div class="dr-k">Direct Email</div><div class="dr-v mono" style="font-size:11.5px;">${contactEmail ? `<a href="mailto:${escHtml(contactEmail)}">${escHtml(contactEmail)}</a>` : "—"}</div></div>
+             ${r.dba && r.dba !== r.agency_name ? `<div style="grid-column:1 / -1;"><div class="dr-k">DBA / Trade Name</div><div class="dr-v">${escHtml(r.dba)}</div></div>` : ""}
+             <div style="grid-column:1 / -1;"><div class="dr-k">Facility Address</div><div class="dr-v">${escHtml(addr)}</div></div>
+           </div>`
+        : `<div style="font-size:12px; color:var(--ink-muted); line-height:1.5;">
+             🔒 Facility name, FAA cert #, address, and Accountable Manager contacts are locked on the public index.
+             <div style="margin-top:8px;"><a href="${mailto}" style="color:var(--tan); font-weight:600; text-decoration:none;">Request Unlock for ${escHtml(r.dossier_id)} &rarr;</a></div>
+           </div>`;
+
+      $("drawerBody").innerHTML = `
+        <div class="dr-box">
+          <div class="dr-box-h"><span>FAA Part 145 Certification &amp; Ratings</span><span>${escHtml(r.state || "")}</span></div>
+          <div class="dr-kv">
+            <div><div class="dr-k">MRO Tier</div><div class="dr-v" style="color:var(--tan);">${escHtml(r.mro_tier || "Part 145")}</div></div>
+            <div><div class="dr-k">Bilateral</div><div class="dr-v">${r.has_bilateral ? `<span class="tp tp-green">EASA / TCCA</span>` : `<span class="tp tp-slate">FAA DOMESTIC</span>`}</div></div>
+            <div><div class="dr-k">Airframe + PP</div><div class="dr-v">${r.has_airframe && r.has_powerplant ? `<span class="tp tp-blue">BOTH RATED</span>` : (r.has_airframe ? "Airframe" : (r.has_powerplant ? "Powerplant" : "Specialty"))}</div></div>
+            <div><div class="dr-k">FAA Cert #</div><div class="dr-v mono">${unmasked ? escHtml(r.cert_no || "—") : "Locked"}</div></div>
+            <div><div class="dr-k">2024–26 SDRs</div><div class="dr-v mono" style="color:${sdrs > 0 ? "var(--rose)" : "var(--green)"};">${sdrs}</div></div>
+            <div><div class="dr-k">Latest SDR Filing</div><div class="dr-v mono">${escHtml(r.latest_sdr_date || "None")}</div></div>
+            <div style="grid-column:1 / -1;"><div class="dr-k">FAA Ratings Scope</div><div class="dr-v" style="font-size:11.5px;">${escHtml(r.ratings_summary || "—")}</div></div>
           </div>
-          <div class="pb-grid">
-            <div class="pb-box">
-              <div class="pb-box-h"><span>CERTIFICATION &amp; RATINGS</span><span>${escHtml(r.state || "")}</span></div>
-              <div class="pb-kv">
-                <div><div class="pb-k">MRO Tier</div><div class="pb-v accent">${escHtml(r.mro_tier || "Part 145")}</div></div>
-                <div><div class="pb-k">Bilateral</div><div class="pb-v">${r.has_bilateral ? "EASA / TCCA" : "FAA Domestic"}</div></div>
-                <div><div class="pb-k">Airframe + PP</div><div class="pb-v">${r.has_airframe && r.has_powerplant ? "Both Rated" : (r.has_airframe ? "Airframe" : (r.has_powerplant ? "Powerplant" : "Specialty"))}</div></div>
-                <div><div class="pb-k">FAA Cert #</div><div class="pb-v">${unmasked ? escHtml(r.cert_no || "—") : "Masked"}</div></div>
-              </div>
-              <div class="pb-subline"><span class="pb-k">Scope: </span>${escHtml(r.ratings_summary || "—")}</div>
-            </div>
-            <div class="pb-box">
-              <div class="pb-box-h"><span>2024–26 SDR ENFORCEMENT</span><span>FAA SDR</span></div>
-              <div class="pb-kv">
-                <div><div class="pb-k">Total SDRs</div><div class="pb-v ${sdrs > 0 ? "danger" : "accent"}">${sdrs}</div></div>
-                <div><div class="pb-k">Latest Filing</div><div class="pb-v">${escHtml(r.latest_sdr_date || "None")}</div></div>
-              </div>
-              <div class="pb-subline">
-                ${sdrs > 0
-                  ? "Recent Service Difficulty filings elevate underwriting review on Completed Operations, QC logs, and Hangarkeepers deductibles."
-                  : "No 2024–26 SDR submissions on file—favorable loss-control narrative for Hangarkeepers and Premises Liability remarketing."}
-              </div>
-            </div>
-            <div class="pb-box">
-              <div class="pb-box-h"><span>NEARBY TURBINE FLEETS</span><span>${escHtml(r.state || "")} Cross-Link</span></div>
-              ${nearbyHtml}
-            </div>
-          </div>
-          <div class="pb-wedge">
-            <div class="pb-wedge-h">"WHY NOW:" UNDERWRITING CONVERSATION WEDGE</div>
-            <div class="pb-wedge-body">${escHtml(wedge)}</div>
-          </div>
-          <div class="pb-foot">
-            <div class="pb-chips">${chips.slice(0, 6).map(c => `<span class="pb-chip">${escHtml(c)}</span>`).join("")}</div>
-            <button type="button" class="pb-btn-pdf" data-pdf-id="${escHtml(r.dossier_id)}">↓ Download Placement Brief PDF</button>
-          </div>
-        </div>`;
+        </div>
+
+        <div class="dr-wedge">
+          <div class="mono" style="font-size:10px; color:var(--tan); font-weight:600; letter-spacing:0.08em; margin-bottom:5px;">"WHY NOW:" UNDERWRITING WEDGE</div>
+          <div>${escHtml(wedge)}</div>
+        </div>
+
+        <div class="dr-box">
+          <div class="dr-box-h"><span>In-State Turbine Fleet Cross-Link</span><span>${escHtml(r.state || "")}</span></div>
+          ${nearbyHtml}
+        </div>
+
+        <div class="dr-box">
+          <div class="dr-box-h"><span>Facility &amp; Accountable Manager</span></div>
+          ${contactBox}
+        </div>
+      `;
     }
+
+    $("drStateBtn").textContent = r.state ? `Filter ${r.state}` : "Filter State";
+    $("drStateBtn").disabled = !r.state;
+
+    $("drawerBackdrop").classList.add("open");
+    $("briefDrawer").classList.add("open");
+    $("briefDrawer").setAttribute("aria-hidden", "false");
+  }
+
+  function closeDrawer() {
+    $("drawerBackdrop").classList.remove("open");
+    $("briefDrawer").classList.remove("open");
+    $("briefDrawer").setAttribute("aria-hidden", "true");
   }
 
   // --- Table & Pagination Rendering ---
@@ -1814,8 +1880,9 @@
   }
 
   function renderPager(container, total, start, end, totalPages, isBottom) {
+    const label = state.activeTab === "rotor" ? "rotorcraft accounts" : "Part 145 MRO accounts";
     const summary = total
-      ? `Showing <strong style="color:#F1F5F9;">${(start + 1).toLocaleString()}–${end.toLocaleString()}</strong> of <strong style="color:#F1F5F9;">${total.toLocaleString()}</strong>`
+      ? `Showing <strong style="color:#F1F5F9;">${(start + 1).toLocaleString()}–${end.toLocaleString()}</strong> of <strong style="color:#F1F5F9;">${total.toLocaleString()}</strong> ${label}`
       : `Showing 0 of 0`;
 
     container.innerHTML = `
@@ -1836,7 +1903,6 @@
 
     const go = p => {
       state.page = Math.max(0, Math.min(p, totalPages - 1));
-      state.expandedId = null;
       renderTable();
       if (isBottom) scrollToTableTop();
     };
@@ -1866,12 +1932,12 @@
       tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:32px; color:var(--ink-muted);">No matching records found.</td></tr>`;
     } else if (state.activeTab === "rotor") {
       tbody.innerHTML = slice.map(r => {
-        const isOpen = state.expandedId === r.dossier_id;
-        const badges = [];
-        if (r.is_part135) badges.push(`<span class="badge b-p135">Part 135</span>`);
-        if (r.is_restricted) badges.push(`<span class="badge b-spm">${escHtml(r.restricted_missions || "Restricted")}</span>`);
-        if (r.has_active_fcc) badges.push(`<span class="badge b-fcc">FCC Pt. 87</span>`);
-        if (!badges.length) badges.push(`<span style="color:var(--ink-dim); font-size:12px;">Utility / Non-135</span>`);
+        const isSel = state.selectedId === String(r.dossier_id);
+        const pills = [];
+        if (r.is_part135) pills.push(`<span class="tp tp-blue">PART 135</span>`);
+        if (r.is_restricted) pills.push(`<span class="tp tp-red">${escHtml((r.restricted_missions || "RESTRICTED").toUpperCase())}</span>`);
+        if (r.has_active_fcc) pills.push(`<span class="tp tp-purple">FCC PT. 87</span>`);
+        if (!pills.length) pills.push(`<span style="color:var(--ink-dim); font-size:11.5px;">Utility / Non-135</span>`);
 
         const alerts = matchRotorAlerts(r.models);
         let alertStrip = "";
@@ -1879,21 +1945,22 @@
           const eads = alerts.filter(a => a.alert_type === "EAD");
           const ads  = alerts.filter(a => a.alert_type === "AD");
           const saibs = alerts.filter(a => a.alert_type === "SAIB");
-          const pills = [];
-          if (eads.length) pills.push(`<span class="badge b-ead" title="${escHtml(eads.map(a => `${a.doc_number}: ${a.short_title}`).join(" | "))}">EAD • ${escHtml(eads.length === 1 ? eads[0].doc_number.replace("EAD ", "") : eads.length + " Active")}</span>`);
-          if (ads.length)  pills.push(`<span class="badge b-ad" title="${escHtml(ads.map(a => `${a.doc_number}: ${a.short_title}`).join(" | "))}">AD • ${escHtml(ads.length === 1 ? ads[0].doc_number.replace("AD ", "") : ads.length + " Active")}</span>`);
-          if (saibs.length) pills.push(`<span class="badge b-saib" title="${escHtml(saibs.map(a => `${a.doc_number}: ${a.short_title}`).join(" | "))}">SAIB Advisory (${saibs.length})</span>`);
-          alertStrip = `<div class="alert-strip">${pills.join("")}</div>`;
+          const aPills = [];
+          if (eads.length) aPills.push(`<span class="tp tp-red" title="${escHtml(eads.map(a => `${a.doc_number}: ${a.short_title}`).join(" | "))}">EAD &bull; ${escHtml(eads.length === 1 ? eads[0].doc_number.replace("EAD ", "") : eads.length + " ACTIVE")}</span>`);
+          if (ads.length)  aPills.push(`<span class="tp tp-amber" title="${escHtml(ads.map(a => `${a.doc_number}: ${a.short_title}`).join(" | "))}">AD &bull; ${escHtml(ads.length === 1 ? ads[0].doc_number.replace("AD ", "") : ads.length + " ACTIVE")}</span>`);
+          if (saibs.length) aPills.push(`<span class="tp tp-slate" title="${escHtml(saibs.map(a => `${a.doc_number}: ${a.short_title}`).join(" | "))}">SAIB (${saibs.length})</span>`);
+          alertStrip = `<div class="alert-strip">${aPills.join("")}</div>`;
         }
 
         const twinNote = r.twin_count > 0 ? ` <span style="color:var(--rose);">(${r.twin_count} Twin)</span>` : "";
-        const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("Dossier Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Dossier " + r.dossier_id + " (" + r.state + " — " + r.models + ") as one of my free sample dossiers.\n\nAgency / License Info:\n")}`;
+        const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("Account Unlock Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Account " + r.dossier_id + " (" + r.state + " — " + r.models + ") as one of my free sample accounts.\n\nAgency / License Info:\n")}`;
 
         const col1 = unmasked
-          ? `<div style="font-weight:600; color:#fff;"><span class="row-caret">▸</span>${escHtml(r.operator_name || "—")}</div>
-             <div class="mono" style="font-size:11px; color:var(--tan); padding-left:18px;">${escHtml(r.dossier_id)}</div>
-             <div style="font-size:11px; color:var(--ink-muted); margin-top:2px; padding-left:18px;">${escHtml([r.street_address, r.city, r.zip_code].filter(Boolean).join(", "))}</div>`
-          : `<span class="mono" style="font-weight:500; color:#fff;"><span class="row-caret">▸</span>${escHtml(r.dossier_id)}</span>`;
+          ? `<div class="acct-name">${escHtml(r.operator_name || "—")}</div>
+             <div class="acct-sub mono" style="color:var(--tan);">${escHtml(r.dossier_id)}</div>
+             <div class="acct-sub">${escHtml([r.street_address, r.city, r.zip_code].filter(Boolean).join(", "))}</div>`
+          : `<span class="acct-locked">🔒 ${escHtml(r.dossier_id)}</span>
+             <div class="acct-sub">${escHtml(r.state || "US")} &bull; ${escHtml(r.fleet_tier || "Commercial Fleet")}</div>`;
 
         const col5 = unmasked
           ? `<div>${escHtml(r.models || "—")}</div>
@@ -1901,46 +1968,46 @@
           : `<div>${escHtml(r.models || "—")}</div>${alertStrip}`;
 
         const col7 = unmasked
-          ? `<span style="color:#10B981; font-size:12px; font-weight:600;">Unlocked ✓</span>`
+          ? `<span style="color:#34D399; font-size:12px; font-weight:600;">Unlocked ✓</span>`
           : `<a class="unlock-link" href="${mailto}">Unlock →</a>`;
 
         return `
-          <tr class="data-row ${isOpen ? "is-open" : ""}" data-id="${escHtml(r.dossier_id)}">
-            <td style="max-width:265px;">${col1}</td>
-            <td><span class="badge b-state">${escHtml(r.state)}</span></td>
+          <tr class="data-row ${isSel ? "is-selected" : ""}" data-id="${escHtml(r.dossier_id)}">
+            <td style="min-width:230px; max-width:265px;">${col1}</td>
+            <td><span class="tp tp-slate">${escHtml(r.state)}</span></td>
             <td style="color:var(--ink-muted);">${escHtml(r.fleet_tier || "—")}</td>
             <td class="mono"><strong style="color:var(--tan);">${Number(r.turbine_count || 0)}</strong> / ${Number(r.total_helis || 0)}${twinNote}</td>
             <td style="max-width:270px; color:var(--ink);">${col5}</td>
-            <td>${badges.join("")}</td>
+            <td>${pills.join("")}</td>
             <td>${col7}</td>
-          </tr>
-          ${isOpen ? `<tr class="detail-row"><td colspan="7">${buildDetailMarkup("rotor", r)}</td></tr>` : ""}`;
+          </tr>`;
       }).join("");
     } else {
       tbody.innerHTML = slice.map(r => {
-        const isOpen = state.expandedId === r.dossier_id;
-        const badges = [];
-        if (r.sdr_count > 0) badges.push(`<span class="badge b-spm">Active SDR (${r.sdr_count})</span>`);
-        if (r.has_airframe && r.has_powerplant) badges.push(`<span class="badge b-p135">Airframe + Powerplant</span>`);
-        else if (r.has_airframe) badges.push(`<span class="badge b-p135">Airframe</span>`);
-        else if (r.has_powerplant) badges.push(`<span class="badge b-p135">Powerplant</span>`);
-        if (r.has_bilateral) badges.push(`<span class="badge b-fcc">Bilateral</span>`);
-        if (!badges.length) badges.push(`<span style="color:var(--ink-dim); font-size:12px;">Component / Specialty</span>`);
+        const isSel = state.selectedId === String(r.dossier_id);
+        const pills = [];
+        if (r.sdr_count > 0) pills.push(`<span class="tp tp-red">ACTIVE SDR (${r.sdr_count})</span>`);
+        if (r.has_airframe && r.has_powerplant) pills.push(`<span class="tp tp-blue">AIRFRAME + POWERPLANT</span>`);
+        else if (r.has_airframe) pills.push(`<span class="tp tp-blue">AIRFRAME</span>`);
+        else if (r.has_powerplant) pills.push(`<span class="tp tp-blue">POWERPLANT</span>`);
+        if (r.has_bilateral) pills.push(`<span class="tp tp-green">BILATERAL</span>`);
+        if (!pills.length) pills.push(`<span style="color:var(--ink-dim); font-size:11.5px;">Component / Specialty</span>`);
 
         const sdrDisplay = r.sdr_count > 0
           ? `<strong style="color:var(--rose);">${r.sdr_count}</strong> <span style="color:var(--ink-dim); font-size:11px;">(${escHtml(r.latest_sdr_date || "recent")})</span>`
           : `<span style="color:var(--ink-dim);">0</span>`;
 
-        const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("MRO Dossier Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Part 145 MRO Dossier " + r.dossier_id + " (" + r.state + " — " + r.mro_tier + ") including Accountable Manager contact details.\n\nAgency / License Info:\n")}`;
+        const mailto = `mailto:searsmontrisk@gmail.com?subject=${encodeURIComponent("MRO Account Unlock Request — " + r.dossier_id)}&body=${encodeURIComponent("Hi Alexei,\n\nI'd like to claim Part 145 MRO Account " + r.dossier_id + " (" + r.state + " — " + r.mro_tier + ") including Accountable Manager contact details.\n\nAgency / License Info:\n")}`;
 
         const dbaLine = (r.dba && r.dba !== r.agency_name)
-          ? `<div style="font-size:11px; color:var(--rose); padding-left:18px;">DBA: ${escHtml(r.dba)}</div>` : "";
+          ? `<div class="acct-sub" style="color:var(--rose);">DBA: ${escHtml(r.dba)}</div>` : "";
         const col1 = unmasked
-          ? `<div style="font-weight:600; color:#fff;"><span class="row-caret">▸</span>${escHtml(r.agency_name || "—")}</div>
+          ? `<div class="acct-name">${escHtml(r.agency_name || "—")}</div>
              ${dbaLine}
-             <div class="mono" style="font-size:11px; color:var(--tan); padding-left:18px;">${escHtml(r.dossier_id)}${r.cert_no ? ` · Cert ${escHtml(r.cert_no)}` : ""}</div>
-             <div style="font-size:11px; color:var(--ink-muted); margin-top:2px; padding-left:18px;">${escHtml([r.address, r.city, r.postal_code].filter(Boolean).join(", "))}</div>`
-          : `<span class="mono" style="font-weight:500; color:#fff;"><span class="row-caret">▸</span>${escHtml(r.dossier_id)}</span>`;
+             <div class="acct-sub mono" style="color:var(--tan);">${escHtml(r.dossier_id)}${r.cert_no ? ` · Cert ${escHtml(r.cert_no)}` : ""}</div>
+             <div class="acct-sub">${escHtml([r.address, r.city, r.postal_code].filter(Boolean).join(", "))}</div>`
+          : `<span class="acct-locked">🔒 ${escHtml(r.dossier_id)}</span>
+             <div class="acct-sub">${escHtml(r.state || "US")} &bull; ${escHtml(r.mro_tier || "Part 145 MRO")}</div>`;
 
         const contactName = r.accountable_manager || r.liaison || "";
         const contactPhone = r.am_phone || r.agency_phone || r.liaison_phone || "";
@@ -1948,20 +2015,19 @@
         const col7 = unmasked
           ? `<div style="font-size:12px; color:#fff; font-weight:500;">${escHtml(contactName || "Facility Contact")}</div>
              ${contactPhone ? `<div class="mono" style="font-size:11px; color:var(--tan);">${escHtml(contactPhone)}</div>` : ""}
-             ${contactEmail ? `<div style="font-size:11px;"><a href="mailto:${escHtml(contactEmail)}" style="color:#60A5FA; text-decoration:none;">${escHtml(contactEmail)}</a></div>` : ""}`
+             ${contactEmail ? `<div style="font-size:11px;"><a href="mailto:${escHtml(contactEmail)}" style="color:#93C5FD; text-decoration:none;">${escHtml(contactEmail)}</a></div>` : ""}`
           : `<a class="unlock-link" href="${mailto}">Unlock →</a>`;
 
         return `
-          <tr class="data-row ${isOpen ? "is-open" : ""}" data-id="${escHtml(r.dossier_id)}">
-            <td style="max-width:265px;">${col1}</td>
-            <td><span class="badge b-state">${escHtml(r.state)}</span></td>
+          <tr class="data-row ${isSel ? "is-selected" : ""}" data-id="${escHtml(r.dossier_id)}">
+            <td style="min-width:230px; max-width:265px;">${col1}</td>
+            <td><span class="tp tp-slate">${escHtml(r.state)}</span></td>
             <td style="color:var(--ink-muted);">${escHtml(r.mro_tier || "—")}</td>
             <td class="mono">${sdrDisplay}</td>
             <td style="max-width:260px; color:var(--ink); font-size:12px;">${escHtml(r.ratings_summary || "—")}</td>
-            <td>${badges.join("")}</td>
+            <td>${pills.join("")}</td>
             <td style="max-width:205px;">${col7}</td>
-          </tr>
-          ${isOpen ? `<tr class="detail-row"><td colspan="7">${buildDetailMarkup("mro", r)}</td></tr>` : ""}`;
+          </tr>`;
       }).join("");
     }
 
@@ -1969,7 +2035,7 @@
     renderPager($("bottomPager"), total, start, end, totalPages, true);
   }
 
-  // --- Optimized Leaflet Heatmap (Build Once, Style In Place) ---
+  // --- Optimized Leaflet Heatmap ---
   function getHeatColor(val, maxVal) {
     if (!val || maxVal <= 0) return "#1B263B";
     const ratio = val / maxVal;
@@ -2114,7 +2180,7 @@
     let headers, lines;
     if (state.activeTab === "rotor") {
       headers = [
-        "dossier_id", "operator_name", "street_address", "city", "state", "zip_code",
+        "account_id", "operator_name", "street_address", "city", "state", "zip_code",
         "fleet_tier", "turbine_count", "total_helis", "twin_count",
         "is_part135", "is_restricted", "restricted_missions", "has_active_fcc",
         "models", "tail_numbers", "active_ead_ad", "active_saib", "why_now_wedge"
@@ -2134,7 +2200,7 @@
       });
     } else {
       headers = [
-        "dossier_id", "agency_name", "dba", "cert_no", "address", "city", "state", "postal_code",
+        "account_id", "agency_name", "dba", "cert_no", "address", "city", "state", "postal_code",
         "mro_tier", "sdr_count", "latest_sdr_date", "has_airframe", "has_powerplant",
         "has_bilateral", "ratings_summary", "accountable_manager", "am_phone", "am_email",
         "agency_phone", "agency_email", "why_now_wedge"
@@ -2215,7 +2281,7 @@
             },
             {
               stack: [
-                { text: `DOSSIER ${txt(r.dossier_id)}`, color: "#D5B893", fontSize: 10, bold: true, alignment: "right" },
+                { text: `ACCOUNT ${txt(r.dossier_id)}`, color: "#D5B893", fontSize: 10, bold: true, alignment: "right" },
                 { text: `Generated ${todayStamp()}`, color: "#94A3B8", fontSize: 8.5, alignment: "right", margin: [0, 4, 0, 0] }
               ],
               fillColor: NAVY, margin: [8, 10, 12, 10]
@@ -2450,30 +2516,74 @@
     applyFilters();
   });
 
+  // Table Row Click -> Open Slide-Out Account Brief Drawer
   $("tableBody").addEventListener("click", e => {
+    if (e.target.closest("a, button")) return;
+    const tr = e.target.closest("tr.data-row");
+    if (tr) openDrawer(tr.dataset.id);
+  });
+
+  // Drawer Cross-Link Jump & Action Buttons
+  $("drawerBody").addEventListener("click", e => {
     const jumpBtn = e.target.closest(".xlink-jump");
     if (jumpBtn) {
       e.stopPropagation();
       jumpToCrossLink(jumpBtn.dataset.jtab, jumpBtn.dataset.jst, jumpBtn.dataset.jq);
-      return;
     }
+  });
 
-    const pdfBtn = e.target.closest(".pb-btn-pdf");
-    if (pdfBtn) {
-      e.stopPropagation();
-      const pool = state.activeTab === "rotor" ? state.rotorRows : state.mroRows;
-      const row = pool.find(r => String(r.dossier_id) === pdfBtn.dataset.pdfId);
-      if (row) downloadAviationPdf(state.activeTab, row);
-      return;
-    }
+  $("drawerCloseBtn").addEventListener("click", closeDrawer);
+  $("drawerBackdrop").addEventListener("click", closeDrawer);
 
-    if (e.target.closest("a, button")) return;
-    const tr = e.target.closest("tr.data-row");
-    if (!tr) return;
+  $("drStateBtn").addEventListener("click", () => {
+    const pool = state.activeTab === "rotor" ? state.rotorRows : state.mroRows;
+    const r = pool.find(x => String(x.dossier_id) === String(state.selectedId));
+    if (!r || !r.state) return;
+    $("stateFilter").value = r.state;
+    closeDrawer();
+    if (!state.mapOpen) $("mapToggleBtn").click();
+    applyFilters();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
 
-    const id = tr.dataset.id;
-    state.expandedId = state.expandedId === id ? null : id;
-    renderTable();
+  $("drCopyBtn").addEventListener("click", () => {
+    const pool = state.activeTab === "rotor" ? state.rotorRows : state.mroRows;
+    const r = pool.find(x => String(x.dossier_id) === String(state.selectedId));
+    if (!r) return;
+    const unmasked = isBrokerView();
+    const isRotor = state.activeTab === "rotor";
+    const alerts = isRotor ? matchRotorAlerts(r.models) : [];
+    const nearby = getNearbyLinks(state.activeTab, r);
+    const wedge = buildAviationWedge(state.activeTab, r, alerts, nearby);
+
+    const lines = isRotor
+      ? [
+          `AVIATION ACCOUNT BRIEF: ${unmasked ? txt(r.operator_name, r.dossier_id) : r.dossier_id} (${txt(r.state)})`,
+          `FLEET: ${Number(r.turbine_count || 0)} Turbines / ${Number(r.total_helis || 0)} Total (${Number(r.twin_count || 0)} Twin) | TIER: ${txt(r.fleet_tier)}`,
+          `AIRFRAMES: ${txt(r.models)}${unmasked && r.tail_numbers ? ` | TAILS: ${r.tail_numbers}` : ""}`,
+          `TRIGGERS: ${[r.is_part135 ? "Part 135" : null, r.is_restricted ? `Restricted (${txt(r.restricted_missions, "SPM")})` : null, r.has_active_fcc ? "FCC Pt. 87" : null].filter(Boolean).join(" + ") || "Utility"}`,
+          `FAA DIRECTIVES: ${alerts.length ? alerts.map(a => `${a.doc_number} (${a.alert_type})`).join(", ") : "None matched"}`,
+          `WHY NOW: ${wedge}`
+        ]
+      : [
+          `PART 145 MRO BRIEF: ${unmasked ? txt(r.agency_name, r.dossier_id) : r.dossier_id} (${txt(r.state)})`,
+          `TIER: ${txt(r.mro_tier)} | CERT: ${unmasked ? txt(r.cert_no) : "Locked"} | BILATERAL: ${r.has_bilateral ? "EASA/TCCA" : "FAA Domestic"}`,
+          `RATINGS: ${txt(r.ratings_summary)}`,
+          `2024–26 SDRs: ${Number(r.sdr_count || 0)} (Latest: ${txt(r.latest_sdr_date, "None")})`,
+          ...(unmasked ? [`CONTACT: ${txt(r.accountable_manager || r.liaison)} | ${txt(r.am_phone || r.agency_phone)} | ${txt(r.am_email || r.agency_email)}`] : []),
+          `WHY NOW: ${wedge}`
+        ];
+
+    navigator.clipboard.writeText(lines.join("\n")).then(() => {
+      $("drCopyBtn").textContent = "Copied ✓";
+      setTimeout(() => { $("drCopyBtn").textContent = "Copy Brief"; }, 1800);
+    });
+  });
+
+  $("drPdfBtn").addEventListener("click", () => {
+    const pool = state.activeTab === "rotor" ? state.rotorRows : state.mroRows;
+    const r = pool.find(x => String(x.dossier_id) === String(state.selectedId));
+    if (r) downloadAviationPdf(state.activeTab, r);
   });
 
   // Heatmap Controls
@@ -2514,6 +2624,7 @@
 
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") {
+      closeDrawer();
       closeLoginModal();
       $("pricingBackdrop").classList.remove("open");
     }
