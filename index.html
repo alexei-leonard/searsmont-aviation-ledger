@@ -71,8 +71,8 @@
   .topbar {
     position: sticky;
     top: 0;
-    z-index: 50;
-    background: rgba(20, 29, 46, 0.94);
+    z-index: 220;
+    background: rgba(20, 29, 46, 0.96);
     backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border);
     padding: 12px 18px;
@@ -480,41 +480,39 @@
     background: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: 0 0 7px 7px;
-    overflow: visible;
+    overflow: hidden;
   }
-  .table-scroll { overflow: visible; }
+  .table-scroll { overflow-x: auto; }
   @media (max-width: 1040px) {
-    .table-shell { overflow: hidden; }
     .table-scroll { overflow: auto; max-height: 74vh; }
-    thead th { top: 0 !important; }
   }
 
   table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: 12.5px;
+    font-size: 12px;
   }
   thead th {
     position: -webkit-sticky;
     position: sticky;
-    top: var(--topbar-h);
+    top: 0;
     z-index: 30;
     text-align: left;
-    padding: 12px 14px;
+    padding: 10px 10px;
     background: var(--bg-card);
     border-bottom: 1px solid rgba(213, 184, 147, 0.32);
     font-family: 'IBM Plex Mono', monospace;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 600;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--tan);
     white-space: nowrap;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
   }
   tbody td {
-    padding: 11px 14px;
+    padding: 10px 10px;
     border-bottom: 1px solid var(--border);
     vertical-align: middle;
   }
@@ -601,7 +599,10 @@
   .drawer-backdrop {
     display: none;
     position: fixed;
-    inset: 0;
+    top: var(--topbar-h);
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 190;
     background: rgba(10, 15, 26, 0.52);
     backdrop-filter: blur(2px);
@@ -609,10 +610,10 @@
   .drawer-backdrop.open { display: block; }
   .brief-drawer {
     position: fixed;
-    top: 0;
+    top: var(--topbar-h);
     right: 0;
     bottom: 0;
-    width: min(520px, 100vw);
+    width: min(500px, 100vw);
     z-index: 200;
     background: var(--bg);
     border-left: 1px solid rgba(213, 184, 147, 0.40);
@@ -993,6 +994,7 @@
         <span class="map-sub">&middot; Zoom freely &amp; click any pin to open Account Brief</span>
       </div>
       <div class="map-controls">
+        <button type="button" class="map-btn" id="mapResetBtn">Reset U.S. View</button>
         <button type="button" class="map-btn" id="mapToggleBtn">Hide Map</button>
       </div>
     </div>
@@ -1010,7 +1012,7 @@
       <select id="stateFilter">
         <option value="ALL">All States</option>
       </select>
-      <button type="button" class="csv-btn locked" id="csvExportBtn">🔒 Export CSV</button>
+      <button type="button" class="csv-btn locked" id="csvExportBtn">Sign in to Export</button>
     </div>
     <div class="control-group" id="pillGroup"></div>
   </section>
@@ -1185,7 +1187,7 @@
     page: 0,
     pageSize: 25,
     selectedId: null,
-    rotorFlags: { p135: false, spm: false, twin: false, fcc: false, mandatory: false, saib: false, excludeTrustees: false },
+    rotorFlags: { midmarket: true, p135: false, spm: false, twin: false, fcc: false, mandatory: false, saib: false, excludeTrustees: false },
     mroFlags: { sdr: false, afpp: false, bilateral: false, highvol: false },
     mapOpen: true
   };
@@ -1312,12 +1314,19 @@
     return `<div class="af-line" title="${escHtml(rawStr)}">${html}${more}</div>`;
   }
   
-  // --- Coordinate Resolver (Exact Lat/Lng or 50-State Centroid Spread) ---
+  // --- Coordinate Resolver (Metro-Geocoded Lat/Lng + Micro-Jitter, or State Fallback) ---
   function resolveCoords(r) {
     const rawLat = Number(r.lat ?? r.latitude);
     const rawLng = Number(r.lng ?? r.longitude ?? r.lon);
     if (Number.isFinite(rawLat) && Number.isFinite(rawLng) && rawLat > 15 && rawLat < 72 && rawLng > -180 && rawLng < -60) {
-      return { lat: rawLat, lng: rawLng, exact: true };
+      const h = hashStr(`${r.dossier_id || ""}-${r.state || ""}`);
+      const angle = ((h & 0xffff) / 65535) * Math.PI * 2;
+      const jitter = Math.sqrt(((h >>> 16) & 0xffff) / 65535) * 0.035;
+      return {
+        lat: rawLat + Math.sin(angle) * jitter,
+        lng: rawLng + Math.cos(angle) * jitter * 1.25,
+        exact: true
+      };
     }
     const st = (r.state || "").trim().toUpperCase();
     const base = STATE_CENTROIDS[st];
@@ -1388,12 +1397,15 @@
     if (map) return;
     canvasRenderer = L.canvas({ padding: 0.5 });
     map = L.map("aviationMap", {
-      center: [38.5, -96.0],
+      center: [39.0, -96.5],
       zoom: 4,
       minZoom: 3,
       maxZoom: 16,
       zoomControl: true,
-      preferCanvas: true
+      preferCanvas: true,
+      worldCopyJump: true,
+      maxBounds: [[12, -178], [73, -55]],
+      maxBoundsViscosity: 0.65
     });
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
       attribution: "&copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors",
@@ -1403,6 +1415,12 @@
       maxZoom: 16
     }).addTo(map);
     markerLayer = L.layerGroup().addTo(map);
+    setTimeout(() => map && map.invalidateSize(), 120);
+    if (typeof ResizeObserver !== "undefined" && $("aviationMap")) {
+      new ResizeObserver(() => {
+        if (map && state.mapOpen) map.invalidateSize();
+      }).observe($("aviationMap"));
+    }
   }
 
   function updateMapChrome() {
@@ -1633,6 +1651,22 @@
     return rows;
   }
 
+  async function fetchExactCount(viewName, useAuth = false) {
+    try {
+      const headers = { apikey: API_KEY, Prefer: "count=exact" };
+      if (useAuth && state.authToken) headers["Authorization"] = `Bearer ${state.authToken}`;
+      const res = await fetch(`${SUPABASE_BASE}/${viewName}?select=dossier_id`, {
+        method: "HEAD",
+        headers
+      });
+      const cr = res.headers.get("content-range") || "";
+      const total = Number(cr.split("/")[1]);
+      return Number.isFinite(total) ? total : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function loadAllData() {
     const unmasked = isBrokerView();
     const rotorTable = unmasked ? "us_aviation_operators" : "us_aviation_teaser";
@@ -1640,22 +1674,38 @@
 
     closeDrawer();
     state.selectedId = null;
+    state.mroLoaded = false;
     $("tableBody").innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--ink-muted);" class="mono">Loading ${unmasked ? "unmasked broker" : "public teaser"} index…</td></tr>`;
 
-    state.rotorRows = enrichRotorRows(await fetchPaginated(rotorTable, "turbine_count.desc,twin_count.desc,dossier_id.asc", unmasked));
-    $("countRotor").textContent = state.rotorRows.length.toLocaleString();
-    if (state.activeTab === "rotor") switchTab("rotor");
+    // Preload exact tab counts immediately so Part 145 MRO tab never shows "…"
+    Promise.all([
+      fetchExactCount(rotorTable, unmasked),
+      fetchExactCount(mroTable, unmasked)
+    ]).then(([rc, mc]) => {
+      if (rc !== null) $("countRotor").textContent = rc.toLocaleString();
+      if (mc !== null) $("countMro").textContent = mc.toLocaleString();
+    });
 
-    state.mroLoaded = false;
-    state.mroRows = enrichMroRows(await fetchPaginated(mroTable, "sdr_count.desc,has_airframe.desc,has_powerplant.desc,dossier_id.asc", unmasked));
-    state.mroLoaded = true;
-    $("countMro").textContent = state.mroRows.length.toLocaleString();
+    const rotorPromise = fetchPaginated(rotorTable, "turbine_count.desc,twin_count.desc,dossier_id.asc", unmasked)
+      .then(rows => {
+        state.rotorRows = enrichRotorRows(rows);
+        $("countRotor").textContent = state.rotorRows.length.toLocaleString();
+        if (state.activeTab === "rotor") switchTab("rotor");
+      });
 
-    if (state.activeTab === "mro") {
-      switchTab("mro");
-    } else if ($("briefDrawer").classList.contains("open") && state.selectedId) {
-      openDrawer(state.selectedId);
-    }
+    const mroPromise = fetchPaginated(mroTable, "sdr_count.desc,has_airframe.desc,has_powerplant.desc,dossier_id.asc", unmasked)
+      .then(rows => {
+        state.mroRows = enrichMroRows(rows);
+        state.mroLoaded = true;
+        $("countMro").textContent = state.mroRows.length.toLocaleString();
+        if (state.activeTab === "mro") {
+          switchTab("mro");
+        } else if ($("briefDrawer").classList.contains("open") && state.selectedId) {
+          openDrawer(state.selectedId);
+        }
+      });
+
+    await Promise.all([rotorPromise, mroPromise]);
   }
 
   // --- Tabs, Dropdowns & Pills ---
@@ -1678,6 +1728,7 @@
     if (state.activeTab === "rotor") {
       const f = state.rotorFlags;
       const pills = [
+        ["midmarket", "Mid-Market (1–15)", f.midmarket, false],
         ["p135", "Part 135", f.p135, false],
         ["spm", "Restricted / SPM", f.spm, true],
         ["twin", "Twin-Turbine", f.twin, false],
@@ -1779,6 +1830,7 @@
       const f = state.rotorFlags;
       return state.rotorRows.filter(r => {
         if (st !== "ALL" && r.state !== st) return false;
+        if (f.midmarket && !(Number(r.total_helis || 0) >= 1 && Number(r.total_helis || 0) <= 15)) return false;
         if (f.p135 && !r.is_part135) return false;
         if (f.spm && !r.is_restricted) return false;
         if (f.twin && !(r.twin_count > 0)) return false;
@@ -2014,7 +2066,7 @@
              <div style="grid-column:1 / -1;"><div class="dr-k">Registered Address</div><div class="dr-v">${escHtml(addr)}</div></div>
            </div>`
         : `<div style="font-size:12px; color:var(--ink-muted); line-height:1.5;">
-             🔒 Operator name, registered address, and FAA tail numbers are locked on the public index.
+             Operator name, registered address, and FAA tail numbers are server-gated on the public index.
              <div style="margin-top:8px;"><a href="${mailto}" style="color:var(--tan); font-weight:600; text-decoration:none;">Request Unlock for ${escHtml(r.dossier_id)} &rarr;</a></div>
            </div>`;
 
@@ -2098,7 +2150,7 @@
              <div style="grid-column:1 / -1;"><div class="dr-k">Facility Address</div><div class="dr-v">${escHtml(addr)}</div></div>
            </div>`
         : `<div style="font-size:12px; color:var(--ink-muted); line-height:1.5;">
-             🔒 Facility name, FAA cert #, address, and Accountable Manager contacts are locked on the public index.
+             Facility name, FAA cert #, address, and Accountable Manager contacts are server-gated on the public index.
              <div style="margin-top:8px;"><a href="${mailto}" style="color:var(--tan); font-weight:600; text-decoration:none;">Request Unlock for ${escHtml(r.dossier_id)} &rarr;</a></div>
            </div>`;
 
@@ -2234,7 +2286,7 @@
           ? `<div class="acct-name">${escHtml(r.operator_name || "—")}</div>
              <div class="acct-sub mono" style="color:var(--tan);">${escHtml(r.dossier_id)}</div>
              <div class="acct-sub">${escHtml([r.street_address, r.city, r.zip_code].filter(Boolean).join(", "))}</div>`
-          : `<span class="acct-locked">🔒 ${escHtml(r.dossier_id)}</span>
+          : `<span class="acct-locked">LOCKED · ${escHtml(r.dossier_id)}</span>
              <div class="acct-sub">${escHtml(r.state || "US")} &bull; ${escHtml(r.fleet_tier || "Commercial Fleet")}</div>`;
 
         const tailsShort = unmasked && r.tail_numbers
@@ -2252,13 +2304,13 @@
 
         return `
           <tr class="data-row ${isSel ? "is-selected" : ""}" data-id="${escHtml(r.dossier_id)}">
-            <td style="min-width:225px; max-width:260px;">${col1}</td>
+            <td style="min-width:155px; max-width:215px;">${col1}</td>
             <td><span class="tp tp-slate">${escHtml(r.state)}</span></td>
-            <td style="color:var(--ink-muted); white-space:nowrap;">${escHtml(r.fleet_tier || "—")}</td>
+            <td style="color:var(--ink-muted); max-width:130px;">${escHtml(r.fleet_tier || "—")}</td>
             <td class="mono" style="white-space:nowrap;"><strong style="color:var(--tan);">${Number(r.turbine_count || 0)}</strong> / ${Number(r.total_helis || 0)}${twinNote}</td>
-            <td style="max-width:295px;">${col5}</td>
-            <td>${pills.join("")}</td>
-            <td>${col7}</td>
+            <td style="max-width:235px;">${col5}</td>
+            <td style="max-width:190px;">${pills.join("")}</td>
+            <td style="white-space:nowrap;">${col7}</td>
           </tr>`;
       }).join("");
     } else {
@@ -2285,7 +2337,7 @@
              ${dbaLine}
              <div class="acct-sub mono" style="color:var(--tan);">${escHtml(r.dossier_id)}${r.cert_no ? ` · Cert ${escHtml(r.cert_no)}` : ""}</div>
              <div class="acct-sub">${escHtml([r.address, r.city, r.postal_code].filter(Boolean).join(", "))}</div>`
-          : `<span class="acct-locked">🔒 ${escHtml(r.dossier_id)}</span>
+          : `<span class="acct-locked">LOCKED · ${escHtml(r.dossier_id)}</span>
              <div class="acct-sub">${escHtml(r.state || "US")} &bull; ${escHtml(r.mro_tier || "Part 145 MRO")}</div>`;
 
         const contactName = r.accountable_manager || r.liaison || "";
@@ -2299,13 +2351,13 @@
 
         return `
           <tr class="data-row ${isSel ? "is-selected" : ""}" data-id="${escHtml(r.dossier_id)}">
-            <td style="min-width:225px; max-width:260px;">${col1}</td>
+            <td style="min-width:155px; max-width:215px;">${col1}</td>
             <td><span class="tp tp-slate">${escHtml(r.state)}</span></td>
-            <td style="color:var(--ink-muted);">${escHtml(r.mro_tier || "—")}</td>
-            <td class="mono">${sdrDisplay}</td>
-            <td style="max-width:280px;">${renderRatingsCellHtml(r.ratings_summary)}</td>
-            <td>${pills.join("")}</td>
-            <td style="max-width:205px;">${col7}</td>
+            <td style="color:var(--ink-muted); max-width:140px;">${escHtml(r.mro_tier || "—")}</td>
+            <td class="mono" style="white-space:nowrap;">${sdrDisplay}</td>
+            <td style="max-width:230px;">${renderRatingsCellHtml(r.ratings_summary)}</td>
+            <td style="max-width:190px;">${pills.join("")}</td>
+            <td style="max-width:185px;">${col7}</td>
           </tr>`;
       }).join("");
     }
@@ -2324,7 +2376,7 @@
       btn.title = "Download full filtered index with FAA alert matches & underwriting wedges";
     } else {
       btn.classList.add("locked");
-      btn.textContent = "🔒 Export CSV";
+      btn.textContent = "Sign in to Export";
       btn.title = "Broker Portal login required for CSV export";
     }
   }
@@ -2750,11 +2802,16 @@
     if (r) downloadAviationPdf(state.activeTab, r);
   });
 
-  // Map Toggle
+  // Map Controls
+  $("mapResetBtn").addEventListener("click", () => {
+    if (map) map.flyTo([39.0, -96.5], 4, { duration: 0.6 });
+  });
+
   $("mapToggleBtn").addEventListener("click", () => {
     state.mapOpen = !state.mapOpen;
     $("aviationMap").classList.toggle("collapsed", !state.mapOpen);
     $("mapLegendBar").style.display = state.mapOpen ? "flex" : "none";
+    $("mapResetBtn").style.display = state.mapOpen ? "inline-flex" : "none";
     $("mapToggleBtn").textContent = state.mapOpen ? "Hide Map" : "Show Map";
     if (state.mapOpen && map) {
       setTimeout(() => {
